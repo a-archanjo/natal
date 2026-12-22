@@ -359,6 +359,116 @@
       text-align: center;
     }
 
+    .image-mural {
+      margin-top: 30px;
+      padding-top: 24px;
+      border-top: 1px solid rgba(245, 197, 66, .35);
+      text-align: left;
+    }
+
+    .image-mural h2 {
+      margin: 0;
+      color: var(--gold);
+      font-size: 1.35rem;
+      font-weight: 400;
+      text-align: center;
+    }
+
+    .image-mural-count,
+    .image-mural-empty {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font: .85rem/1.5 Arial, sans-serif;
+      text-align: center;
+    }
+
+    .image-mural-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(90px, 1fr));
+      gap: 12px;
+      margin: 18px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .image-mural-item {
+      min-width: 0;
+      overflow: hidden;
+      border: 1px solid rgba(245, 197, 66, .45);
+      border-radius: 12px;
+      background: rgba(0, 0, 0, .2);
+    }
+
+    .image-mural-button {
+      display: block;
+      width: 100%;
+      min-height: 0;
+      padding: 0;
+      border-radius: 0;
+      background: transparent;
+    }
+
+    .image-mural-button:hover { transform: none; }
+
+    .image-mural-item img {
+      display: block;
+      width: 100%;
+      aspect-ratio: 1;
+      object-fit: contain;
+      background: #052918;
+    }
+
+    .image-mural-item span {
+      display: block;
+      overflow-wrap: anywhere;
+      padding: 8px 5px;
+      color: var(--cream);
+      font: .72rem/1.3 Arial, sans-serif;
+      text-align: center;
+    }
+
+    .mural-viewer-backdrop {
+      display: none;
+      position: fixed;
+      z-index: 30;
+      inset: 0;
+      overflow-y: auto;
+      place-items: center;
+      padding: 24px;
+      background: rgba(3, 18, 10, .88);
+      backdrop-filter: blur(8px);
+    }
+
+    .mural-viewer-backdrop.is-visible { display: grid; }
+
+    .mural-viewer {
+      position: relative;
+      width: min(100%, 900px);
+      padding: 62px 24px 22px;
+      border: 2px solid var(--gold);
+      border-radius: 24px;
+      background: #07532f;
+      box-shadow: 0 28px 100px rgba(0, 0, 0, .6);
+      text-align: center;
+    }
+
+    .mural-viewer-image {
+      display: block;
+      width: auto;
+      height: auto;
+      max-width: 100%;
+      max-height: 80vh;
+      margin: 0 auto;
+      border-radius: 12px;
+      object-fit: contain;
+    }
+
+    .mural-viewer-caption {
+      margin: 14px 0 0;
+      color: var(--cream);
+      font: .9rem/1.4 Arial, sans-serif;
+    }
+
     @keyframes reveal {
       from { opacity: 0; transform: translateY(28px) scale(.94); }
       to { opacity: 1; transform: translateY(0) scale(1); }
@@ -409,6 +519,20 @@
       .surprise .secondary { min-height: 46px; }
       .letter-section { margin-top: 22px; padding-top: 18px; }
       .letter-content p { font-size: .98rem; }
+      .mural-viewer-backdrop { align-items: stretch; padding: 0; }
+      .mural-viewer {
+        display: flex;
+        width: 100%;
+        min-height: 100vh;
+        min-height: 100dvh;
+        flex-direction: column;
+        justify-content: center;
+        padding: 62px 14px 20px;
+        border-right: 0;
+        border-left: 0;
+        border-radius: 0;
+      }
+      .mural-viewer-image { max-height: 80vh; max-height: 80dvh; }
     }
 
     @media (prefers-reduced-motion: reduce) {
@@ -470,6 +594,13 @@
 
         </article>
       </section>
+
+      <section class="image-mural" aria-labelledby="image-mural-title">
+        <h2 id="image-mural-title">Mural de presentes descobertos</h2>
+        <p class="image-mural-count" id="image-mural-count" aria-live="polite">Nenhuma imagem descoberta ainda.</p>
+        <p class="image-mural-empty" id="image-mural-empty">As imagens reveladas vão aparecer aqui.</p>
+        <ul class="image-mural-grid" id="image-mural-grid" aria-label="Imagens descobertas"></ul>
+      </section>
     </section>
   </main>
 
@@ -491,6 +622,14 @@
       <img class="surprise-image" id="surprise-image" alt="Imagem surpresa de Natal">
       <p class="image-note" id="image-note">Não encontrei uma imagem correspondente à leitura. Confira os arquivos em src/.</p>
       <button class="secondary" id="again" type="button">Escanear próxima imagem</button>
+    </section>
+  </div>
+  <div class="mural-viewer-backdrop" id="mural-viewer-backdrop">
+    <section class="mural-viewer" id="mural-viewer" role="dialog" aria-modal="true" aria-labelledby="mural-viewer-title" tabindex="-1">
+      <button class="modal-close" id="mural-viewer-close" type="button" aria-label="Fechar visualização">×</button>
+      <h2 class="sr-only" id="mural-viewer-title">Visualização da imagem descoberta</h2>
+      <img class="mural-viewer-image" id="mural-viewer-image" alt="">
+      <p class="mural-viewer-caption" id="mural-viewer-caption"></p>
     </section>
   </div>
   <audio id="background-music" preload="auto" loop src="src/Michael_Bubl_-_Its_Beginning_to_Look_a_Lot_Like_Christmas_Official_Music_Video.mp3"></audio>
@@ -524,6 +663,15 @@
     const letterProgressFill = document.querySelector("#letter-progress-fill");
     const letterProgressLabel = document.querySelector("#letter-progress-label");
     const letterSegments = Array.from(document.querySelectorAll(".letter-segment"));
+    const imageMural = document.querySelector("#image-mural-grid");
+    const imageMuralCount = document.querySelector("#image-mural-count");
+    const imageMuralEmpty = document.querySelector("#image-mural-empty");
+    const muralViewerBackdrop = document.querySelector("#mural-viewer-backdrop");
+    const muralViewerImage = document.querySelector("#mural-viewer-image");
+    const muralViewerCaption = document.querySelector("#mural-viewer-caption");
+    const muralViewerCloseButton = document.querySelector("#mural-viewer-close");
+    const progressCacheKey = "natal-scanned-images";
+    const progressCacheDuration = 30 * 60 * 1000;
     const scannedImageCodes = new Set();
     let availableImageFiles = new Map();
     let imageListLoaded = false;
@@ -538,7 +686,10 @@
     let pendingImageCode;
     let confettiFrame;
     let previousFocus;
+    let previousMuralFocus;
     let resumeBackgroundMusicAfterModal = false;
+    let progressRestored = false;
+    let progressExpiryTimer;
 
     function setStatus(message, isError) {
       statusMessage.textContent = message;
@@ -602,6 +753,148 @@
       }
     }
 
+    function updateImageMuralSummary() {
+      const count = imageMural.children.length;
+      imageMuralEmpty.hidden = count > 0;
+      imageMuralCount.textContent = count === 0
+        ? "Nenhuma imagem descoberta ainda."
+        : count + (count === 1 ? " imagem descoberta." : " imagens descobertas.");
+    }
+
+    function addImageToMural(imageCode, imageSource) {
+      const item = document.createElement("li");
+      item.className = "image-mural-item";
+      item.dataset.imageCode = imageCode;
+
+      const button = document.createElement("button");
+      button.className = "image-mural-button";
+      button.type = "button";
+      button.setAttribute("aria-label", "Visualizar presente_" + imageCode);
+
+      const image = document.createElement("img");
+      image.alt = "";
+      const sources = [imageSource, ...(availableImageFiles.get(imageCode) || [])]
+        .filter((source, index, allSources) => source && allSources.indexOf(source) === index);
+      let sourceIndex = 0;
+      const loadNextSource = () => {
+        if (sourceIndex < sources.length) image.src = sources[sourceIndex++];
+      };
+      image.addEventListener("error", loadNextSource);
+      loadNextSource();
+      button.append(image);
+
+      const caption = document.createElement("span");
+      caption.textContent = "presente_" + imageCode;
+      item.append(button, caption);
+      imageMural.append(item);
+      updateImageMuralSummary();
+    }
+
+    function openMuralViewer(image, imageCode) {
+      previousMuralFocus = document.activeElement;
+      muralViewerImage.src = image.currentSrc || image.src;
+      muralViewerImage.alt = "Imagem descoberta: presente_" + imageCode;
+      muralViewerCaption.textContent = "presente_" + imageCode;
+      muralViewerBackdrop.classList.add("is-visible");
+      document.body.classList.add("modal-open");
+      muralViewerCloseButton.focus();
+    }
+
+    function closeMuralViewer() {
+      muralViewerBackdrop.classList.remove("is-visible");
+      document.body.classList.remove("modal-open");
+      muralViewerImage.removeAttribute("src");
+      if (previousMuralFocus && document.contains(previousMuralFocus)) previousMuralFocus.focus();
+    }
+
+    function clearCachedProgress() {
+      try {
+        window.localStorage.removeItem(progressCacheKey);
+        return true;
+      } catch (error) {
+        setStatus("Não foi possível limpar o progresso salvo neste navegador.", true);
+        return false;
+      }
+    }
+
+    function scheduleProgressExpiry(expiresAt) {
+      window.clearTimeout(progressExpiryTimer);
+      progressExpiryTimer = window.setTimeout(() => {
+        if (expiresAt > Date.now()) {
+          scheduleProgressExpiry(expiresAt);
+          return;
+        }
+        scannedImageCodes.clear();
+        imageMural.replaceChildren();
+        updateImageMuralSummary();
+        updateLetterProgress();
+        if (clearCachedProgress()) {
+          setStatus("O progresso salvo expirou após 30 minutos. Escaneie as imagens novamente.");
+        }
+      }, Math.max(0, expiresAt - Date.now()));
+    }
+
+    function readCachedProgress() {
+      let serializedProgress;
+      try {
+        serializedProgress = window.localStorage.getItem(progressCacheKey);
+      } catch (error) {
+        setStatus("O navegador não permitiu acessar o cache do progresso.", true);
+        return undefined;
+      }
+      if (!serializedProgress) return undefined;
+
+      let cachedProgress;
+      try {
+        cachedProgress = JSON.parse(serializedProgress);
+        if (!cachedProgress || !Number.isFinite(cachedProgress.expiresAt) || !Array.isArray(cachedProgress.codes)) {
+          throw new TypeError("Formato de cache inválido.");
+        }
+      } catch (error) {
+        setStatus("O progresso salvo está inválido e não pôde ser recuperado.", true);
+        clearCachedProgress();
+        return undefined;
+      }
+      if (cachedProgress.expiresAt <= Date.now()) {
+        clearCachedProgress();
+        return undefined;
+      }
+      return cachedProgress;
+    }
+
+    function saveProgress() {
+      const expiresAt = Date.now() + progressCacheDuration;
+      try {
+        window.localStorage.setItem(progressCacheKey, JSON.stringify({
+          expiresAt,
+          codes: Array.from(scannedImageCodes)
+        }));
+      } catch (error) {
+        setStatus("Não foi possível salvar o progresso neste navegador.", true);
+        return;
+      }
+      scheduleProgressExpiry(expiresAt);
+    }
+
+    function restoreProgress() {
+      if (progressRestored) return;
+      progressRestored = true;
+      const cachedProgress = readCachedProgress();
+      if (!cachedProgress) return;
+
+      cachedProgress.codes.forEach((code) => {
+        if (typeof code !== "string" || !availableImageFiles.has(code) || scannedImageCodes.has(code)) return;
+        scannedImageCodes.add(code);
+        addImageToMural(code);
+      });
+      if (scannedImageCodes.size > 0) {
+        scheduleProgressExpiry(cachedProgress.expiresAt);
+      } else {
+        clearCachedProgress();
+      }
+      updateLetterProgress();
+    }
+
     function encodePath(path) {
       return path.split("/").map(encodeURIComponent).join("/");
     }
@@ -637,6 +930,11 @@
         if (nextImageFiles.size === 0) {
           availableImageFiles = nextImageFiles;
           scannedImageCodes.clear();
+          imageMural.replaceChildren();
+          updateImageMuralSummary();
+          window.clearTimeout(progressExpiryTimer);
+          progressRestored = true;
+          const cacheCleared = clearCachedProgress();
           totalImages = 0;
           imageListLoaded = true;
           lastImageListFetch = Date.now();
@@ -644,7 +942,9 @@
           codeInput.disabled = true;
           revealButton.disabled = true;
           updateLetterProgress();
-          setStatus("Nenhuma imagem foi encontrada na pasta src/ do repositório.", true);
+          setStatus(cacheCleared
+            ? "Nenhuma imagem foi encontrada na pasta src/ do repositório."
+            : "Nenhuma imagem foi encontrada e não foi possível limpar o progresso salvo.", true);
           return;
         }
 
@@ -656,11 +956,16 @@
         scannedImageCodes.forEach((code) => {
           if (!availableImageFiles.has(code)) scannedImageCodes.delete(code);
         });
+        Array.from(imageMural.children).forEach((item) => {
+          if (!availableImageFiles.has(item.dataset.imageCode)) item.remove();
+        });
+        updateImageMuralSummary();
         imageListLoaded = true;
         lastImageListFetch = Date.now();
         startButton.disabled = false;
         codeInput.disabled = false;
         revealButton.disabled = false;
+        restoreProgress();
         updateLetterProgress();
         if (listChanged) {
           setStatus("Lista atualizada: " + totalImages + " imagens disponíveis. Escaneie cada uma para revelar a carta.");
@@ -691,11 +996,14 @@
       }
 
       scannedImageCodes.add(imageCode);
+      addImageToMural(imageCode, surpriseImage.getAttribute("src"));
+
       const count = Math.min(scannedImageCodes.size, totalImages);
       updateLetterProgress();
       setStatus(count === totalImages
         ? "Todas as imagens foram escaneadas. A carta está completa!"
         : "Imagem " + count + " de " + totalImages + " revelada. Escaneie uma imagem diferente para continuar.");
+      saveProgress();
     }
 
     updateLetterProgress();
@@ -946,7 +1254,29 @@
     surpriseBackdrop.addEventListener("click", (event) => {
       if (event.target === surpriseBackdrop) closeSurprise();
     });
+    imageMural.addEventListener("click", (event) => {
+      if (!(event.target instanceof Element)) return;
+      const button = event.target.closest(".image-mural-button");
+      const item = button && button.closest(".image-mural-item");
+      const image = button && button.querySelector("img");
+      if (!item || !image) return;
+      openMuralViewer(image, item.dataset.imageCode);
+    });
+    muralViewerCloseButton.addEventListener("click", closeMuralViewer);
+    muralViewerBackdrop.addEventListener("click", (event) => {
+      if (event.target === muralViewerBackdrop) closeMuralViewer();
+    });
     document.addEventListener("keydown", (event) => {
+      if (muralViewerBackdrop.classList.contains("is-visible")) {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          closeMuralViewer();
+        } else if (event.key === "Tab") {
+          event.preventDefault();
+          muralViewerCloseButton.focus();
+        }
+        return;
+      }
       if (!surpriseBackdrop.classList.contains("is-visible")) return;
       if (event.key === "Escape") {
         closeSurprise();
