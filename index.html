@@ -275,6 +275,78 @@
     .image-note.is-visible { display: block; }
     .surprise .secondary { margin-top: 8px; }
 
+    .letter-progress {
+      width: min(100%, 500px);
+      margin: 0 auto 8px;
+    }
+
+    .progress-track {
+      height: 9px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 253, 247, .35);
+      border-radius: 999px;
+      background: rgba(0, 0, 0, .22);
+    }
+
+    .progress-fill {
+      display: block;
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--red), var(--gold), #0b8f4d);
+      transition: width .45s ease;
+    }
+
+    .progress-label {
+      margin: 7px 0 0 !important;
+      color: var(--gold) !important;
+      font: .82rem/1.4 Arial, sans-serif !important;
+    }
+
+    .letter-content {
+      width: min(100%, 620px);
+      margin: 20px auto 12px;
+      text-align: left;
+    }
+
+    .letter-section {
+      margin-top: 30px;
+      padding-top: 24px;
+      border-top: 1px solid rgba(245, 197, 66, .35);
+    }
+
+    .letter-section h2 {
+      margin: 0 0 14px;
+      color: var(--gold);
+      font-size: clamp(1.35rem, 5vw, 1.8rem);
+      line-height: 1.3;
+      text-align: center;
+    }
+
+    .letter-content p {
+      margin: 0 0 14px;
+      color: var(--cream);
+      font-size: 1.02rem;
+      line-height: 1.7;
+    }
+
+    .letter-segment {
+      filter: blur(6px);
+      opacity: .7;
+      transition: filter .55s ease, opacity .55s ease;
+    }
+
+    .letter-segment.is-revealed {
+      filter: blur(0);
+      opacity: 1;
+    }
+
+    .letter-content .letter-signoff {
+      color: var(--gold);
+      font-weight: 700;
+      text-align: center;
+    }
+
     @keyframes reveal {
       from { opacity: 0; transform: translateY(28px) scale(.94); }
       to { opacity: 1; transform: translateY(0) scale(1); }
@@ -323,6 +395,12 @@
       }
       .fallback-art { width: 104px; height: 104px; margin: 8px auto 12px; }
       .surprise .secondary { min-height: 46px; }
+      .letter-section { margin-top: 22px; padding-top: 18px; }
+      .letter-content p { font-size: .98rem; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .letter-segment { transition: none; }
     }
   </style>
 </head>
@@ -342,15 +420,35 @@
       </div>
 
       <div class="actions">
-        <button id="start-camera" type="button">Ler QR code com a câmera</button>
+        <button id="start-camera" type="button" disabled>Ler QR code com a câmera</button>
         <form class="code-form" id="code-form">
           <label class="sr-only" for="image-code">Código da imagem</label>
-          <input id="image-code" name="code" autocomplete="off" placeholder="presente_{cod_presente}" required>
-          <button class="secondary" type="submit">Revelar</button>
+          <input id="image-code" name="code" autocomplete="off" placeholder="Digite o código da imagem" required disabled>
+          <button class="secondary" type="submit" disabled>Revelar</button>
         </form>
       </div>
-      <p class="status" id="status" role="status" aria-live="polite">Use o código presente_alice para a imagem src/alice.jpg. O formato é presente_{cod_presente}.</p>
+      <p class="status" id="status" role="status" aria-live="polite">Carregando a lista de imagens do repositório...</p>
 
+      <section class="letter-section" aria-labelledby="letter-title">
+        <div class="letter-progress">
+          <div class="progress-track" id="letter-progress" role="progressbar" aria-label="Progresso da carta" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0">
+            <span class="progress-fill" id="letter-progress-fill"></span>
+          </div>
+          <p class="progress-label" id="letter-progress-label">Carregando imagens disponíveis...</p>
+        </div>
+        <article class="letter-content" id="letter-content" aria-labelledby="letter-title">
+          <h2 class="letter-segment" id="letter-title">❤️ Uma surpresa para você, Thamiris!</h2>
+          <p class="letter-segment">Meu amor,</p>
+          <p class="letter-segment">Antes de qualquer coisa, quero que você saiba que este Natal é ainda mais especial porque tenho você ao meu lado.</p>
+          <p class="letter-segment">Às vezes, fico pensando em como a vida é surpreendente. Entre tantas pessoas, tantos caminhos e tantas possibilidades, tive a sorte de encontrar você. E, desde então, muitos momentos passaram a ter um significado diferente.</p>
+          <p class="letter-segment">Você se tornou alguém com quem quero compartilhar minhas conquistas, meus sonhos, minhas alegrias e até aqueles dias difíceis. Alguém com quem quero construir histórias, colecionar memórias e viver muitos outros Natais.</p>
+          <p class="letter-segment">Talvez eu não consiga expressar todos os dias o quanto você é importante para mim, mas espero que minhas atitudes demonstrem um pouquinho de tudo aquilo que sinto.</p>
+          <p class="letter-segment">Neste Natal, meu desejo é que você nunca se esqueça do quanto é amada, especial e importante na minha vida.</p>
+          <p class="letter-segment">E sabe de uma coisa? Ainda não acabou...</p>
+          <p class="letter-segment">Porque Papai Noel até pode entregar presentes, mas eu tenho uma surpresa preparada especialmente para você. 🎁❤️</p>
+          <p class="letter-segment letter-signoff">Feliz Natal, minha Thamiris! Eu te amo!</p>
+        </article>
+      </section>
     </section>
   </main>
 
@@ -370,8 +468,8 @@
         <path d="M25 74h70" stroke="#d9a84e" stroke-width="2" opacity=".6"/>
       </svg>
       <img class="surprise-image" id="surprise-image" alt="Imagem surpresa de Natal">
-      <p class="image-note" id="image-note">Não encontrei a imagem. Confira se existe um arquivo em src/ com o código após "presente_" no nome.</p>
-      <button class="secondary" id="again" type="button">Ler outro código</button>
+      <p class="image-note" id="image-note">Não encontrei uma imagem correspondente à leitura. Confira os arquivos em src/.</p>
+      <button class="secondary" id="again" type="button">Escanear próxima imagem</button>
     </section>
   </div>
   <audio id="surprise-sound" preload="auto" src="src/christmas-surprise.mp3"></audio>
@@ -384,6 +482,7 @@
     const statusMessage = document.querySelector("#status");
     const codeForm = document.querySelector("#code-form");
     const codeInput = document.querySelector("#image-code");
+    const revealButton = codeForm.querySelector('button[type="submit"]');
     const surprise = document.querySelector("#surprise");
     const surpriseBackdrop = document.querySelector("#surprise-backdrop");
     const surpriseMessage = document.querySelector("#surprise-message");
@@ -396,11 +495,22 @@
     const surpriseSound = document.querySelector("#surprise-sound");
     const qrCanvas = document.createElement("canvas");
     const qrContext = qrCanvas.getContext("2d", { willReadFrequently: true });
+    const letterProgress = document.querySelector("#letter-progress");
+    const letterProgressFill = document.querySelector("#letter-progress-fill");
+    const letterProgressLabel = document.querySelector("#letter-progress-label");
+    const letterSegments = Array.from(document.querySelectorAll(".letter-segment"));
+    const scannedImageCodes = new Set();
+    let availableImageFiles = new Map();
+    let imageListLoaded = false;
+    let imageListLoading = false;
+    let lastImageListFetch = 0;
+    let totalImages = 0;
     let detector;
     let stream;
     let scanning = false;
     let imageAttempt = 0;
     let imageCandidates = [];
+    let pendingImageCode;
     let confettiFrame;
     let previousFocus;
 
@@ -408,6 +518,133 @@
       statusMessage.textContent = message;
       statusMessage.classList.toggle("error", Boolean(isError));
     }
+
+    function updateLetterProgress() {
+      const count = Math.min(scannedImageCodes.size, totalImages);
+      const visibleSegments = totalImages
+        ? Math.ceil(count / totalImages * letterSegments.length)
+        : 0;
+
+      letterSegments.forEach((segment, index) => {
+        segment.classList.toggle("is-revealed", index < visibleSegments);
+      });
+      letterProgress.setAttribute("aria-valuenow", String(count));
+      letterProgress.setAttribute("aria-valuemax", String(Math.max(totalImages, 1)));
+      letterProgressFill.style.width = (totalImages ? count / totalImages * 100 : 0) + "%";
+
+      if (!imageListLoaded) {
+        letterProgressLabel.textContent = "Carregando imagens disponíveis...";
+      } else if (totalImages === 0) {
+        letterProgressLabel.textContent = "Nenhuma imagem disponível no repositório.";
+      } else if (count === totalImages) {
+        letterProgressLabel.textContent = count + " de " + totalImages + " imagens escaneadas. Carta completa!";
+        againButton.textContent = "Fechar carta";
+      } else {
+        letterProgressLabel.textContent = count + " de " + totalImages + " imagens diferentes escaneadas. Escaneie uma nova imagem para revelar mais.";
+        againButton.textContent = "Escanear próxima imagem";
+      }
+    }
+
+    function encodePath(path) {
+      return path.split("/").map(encodeURIComponent).join("/");
+    }
+
+    async function loadAvailableImages(force) {
+      if (imageListLoading || (!force && imageListLoaded && Date.now() - lastImageListFetch < 60000)) return;
+      imageListLoading = true;
+
+      try {
+        const response = await fetch("https://api.github.com/repos/a-archanjo/natal/git/trees/main?recursive=1", {
+          headers: { Accept: "application/vnd.github+json" },
+          cache: "no-store"
+        });
+        if (!response.ok) throw new Error("GitHub respondeu com HTTP " + response.status);
+
+        const repositoryTree = await response.json();
+        if (repositoryTree.truncated || !Array.isArray(repositoryTree.tree)) {
+          throw new Error("A lista de arquivos do repositório está indisponível.");
+        }
+
+        const nextImageFiles = new Map();
+        repositoryTree.tree.forEach((file) => {
+          if (file.type !== "blob" || !file.path.startsWith("src/")) return;
+          const filename = file.path.split("/").pop();
+          const match = filename.match(/^([\p{L}\p{N}_-]+)\.(?:jpe?g|png|webp|gif|avif|bmp)$/iu);
+          if (!match) return;
+
+          const imageCode = match[1];
+          if (!nextImageFiles.has(imageCode)) nextImageFiles.set(imageCode, []);
+          nextImageFiles.get(imageCode).push(encodePath(file.path));
+        });
+
+        if (nextImageFiles.size === 0) {
+          availableImageFiles = nextImageFiles;
+          scannedImageCodes.clear();
+          totalImages = 0;
+          imageListLoaded = true;
+          lastImageListFetch = Date.now();
+          startButton.disabled = true;
+          codeInput.disabled = true;
+          revealButton.disabled = true;
+          updateLetterProgress();
+          setStatus("Nenhuma imagem foi encontrada na pasta src/ do repositório.", true);
+          return;
+        }
+
+        const previousCodes = Array.from(availableImageFiles.keys()).sort().join("|");
+        const nextCodes = Array.from(nextImageFiles.keys()).sort().join("|");
+        const listChanged = !imageListLoaded || previousCodes !== nextCodes;
+        availableImageFiles = nextImageFiles;
+        totalImages = availableImageFiles.size;
+        scannedImageCodes.forEach((code) => {
+          if (!availableImageFiles.has(code)) scannedImageCodes.delete(code);
+        });
+        imageListLoaded = true;
+        lastImageListFetch = Date.now();
+        startButton.disabled = false;
+        codeInput.disabled = false;
+        revealButton.disabled = false;
+        updateLetterProgress();
+        if (listChanged) {
+          setStatus("Lista atualizada: " + totalImages + " imagens disponíveis. Escaneie cada uma para revelar a carta.");
+        }
+      } catch (error) {
+        if (!imageListLoaded) {
+          startButton.disabled = true;
+          codeInput.disabled = true;
+          revealButton.disabled = true;
+          letterProgressLabel.textContent = "Não foi possível carregar as imagens.";
+          setStatus("Não foi possível carregar a lista de imagens do GitHub. Verifique a conexão e recarregue a página.", true);
+        } else {
+          setStatus("Não foi possível atualizar a lista do GitHub. Continuarei usando a lista carregada anteriormente.", true);
+        }
+      } finally {
+        imageListLoading = false;
+      }
+    }
+
+    function registerScannedImage(imageCode) {
+      if (!availableImageFiles.has(imageCode)) {
+        setStatus("Esta imagem não consta na lista atual do repositório. Envie-a para src/ e atualize a página.", true);
+        return;
+      }
+      if (scannedImageCodes.has(imageCode)) {
+        setStatus("Essa imagem já foi escaneada. " + letterProgressLabel.textContent);
+        return;
+      }
+
+      scannedImageCodes.add(imageCode);
+      const count = Math.min(scannedImageCodes.size, totalImages);
+      updateLetterProgress();
+      setStatus(count === totalImages
+        ? "Todas as imagens foram escaneadas. A carta está completa!"
+        : "Imagem " + count + " de " + totalImages + " revelada. Escaneie uma imagem diferente para continuar.");
+    }
+
+    updateLetterProgress();
+    loadAvailableImages();
+    window.addEventListener("focus", () => loadAvailableImages());
+    window.setInterval(loadAvailableImages, 5 * 60 * 1000);
 
     function stopCamera() {
       scanning = false;
@@ -424,25 +661,33 @@
       const cleanCode = code.trim();
       const codeMatch = cleanCode.match(/^presente_([\p{L}\p{N}_-]+)$/u);
       if (!codeMatch) {
-        setStatus("Código inválido. Use o formato presente_{cod_presente}, por exemplo presente_alice.", true);
+        setStatus("Código inválido. Digite um código de imagem válido.", true);
         return;
       }
 
       const imageName = codeMatch[1];
+      if (!imageListLoaded) {
+        setStatus("Aguarde a lista de imagens do repositório carregar.", true);
+        return;
+      }
+      if (!availableImageFiles.has(imageName)) {
+        setStatus("Essa imagem não consta na lista atual do repositório. Envie-a para src/ e tente novamente.", true);
+        return;
+      }
+
       stopCamera();
       codeInput.value = cleanCode;
       previousFocus = document.activeElement;
       surpriseBackdrop.classList.add("is-visible");
+      surpriseBackdrop.scrollTop = 0;
       document.body.classList.add("modal-open");
       surprise.classList.remove("has-image");
       surpriseImage.classList.remove("is-loaded");
-      surpriseImage.removeAttribute("src");
       imageNote.classList.remove("is-visible");
       surpriseMessage.textContent = "Uma surpresa preparada com carinho para você!";
       setStatus("Código reconhecido: " + cleanCode);
-      imageCandidates = [".jpg", ".jpeg", ".png", ".webp", ".gif"].map((extension) =>
-        "src/" + encodeURIComponent(imageName) + extension
-      );
+      pendingImageCode = imageName;
+      imageCandidates = [...availableImageFiles.get(imageName)];
       imageAttempt = 0;
       tryNextImage();
       startConfetti();
@@ -517,6 +762,8 @@
     function tryNextImage() {
       if (imageAttempt >= imageCandidates.length) {
         imageNote.classList.add("is-visible");
+        pendingImageCode = undefined;
+        setStatus("Não encontrei a imagem correspondente em src/. Este código não avançou o progresso.", true);
         return;
       }
       surpriseImage.src = imageCandidates[imageAttempt++];
@@ -526,6 +773,10 @@
       surprise.classList.add("has-image");
       surpriseImage.classList.add("is-loaded");
       imageNote.classList.remove("is-visible");
+      if (pendingImageCode) {
+        registerScannedImage(pendingImageCode);
+        pendingImageCode = undefined;
+      }
     });
     surpriseImage.addEventListener("error", tryNextImage);
 
@@ -607,7 +858,10 @@
     againButton.addEventListener("click", () => {
       closeSurprise();
       codeInput.value = "";
-      setStatus("Use o código presente_alice para a imagem src/alice.jpg. O formato é presente_{cod_presente}.");
+      const count = Math.min(scannedImageCodes.size, totalImages);
+      setStatus(count === totalImages && totalImages > 0
+        ? "A carta já foi revelada por completo."
+        : count + " de " + totalImages + " imagens diferentes escaneadas. Continue com uma nova imagem.");
       startButton.focus();
     });
 
