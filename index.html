@@ -1,0 +1,641 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0b6037">
+  <title>Uma surpresa de Natal</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --pine: #0b6037;
+      --pine-light: #147a45;
+      --cream: #fffdf7;
+      --gold: #f5c542;
+      --red: #c62828;
+      --muted: #e2eee5;
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      min-height: 100vh;
+      margin: 0;
+      overflow-x: hidden;
+      color: var(--cream);
+      background:
+        radial-gradient(ellipse at 15% 0%, rgba(198, 40, 40, .42), transparent 38%),
+        radial-gradient(ellipse at 85% 20%, rgba(20, 122, 69, .65), transparent 45%),
+        linear-gradient(155deg, #0b6037, #06351f 78%);
+      font-family: Georgia, "Times New Roman", serif;
+    }
+
+    body.modal-open { overflow: hidden; }
+
+    body::before,
+    body::after {
+      position: fixed;
+      z-index: -1;
+      color: rgba(255, 247, 232, .25);
+      content: "✳  ·  ✧  ·  ❄  ·  ✳  ·  ❄  ·  ✧  ·  ❄";
+      font-size: 1.5rem;
+      letter-spacing: 1.4rem;
+      pointer-events: none;
+      animation: snowfall 24s linear infinite;
+      white-space: nowrap;
+    }
+
+    body::before { top: 12%; left: -10%; }
+    body::after { top: 68%; left: -30%; animation-delay: -12s; }
+
+    .page {
+      display: grid;
+      min-height: 100vh;
+      place-items: center;
+      padding: 48px 20px;
+    }
+
+    .card {
+      width: min(100%, 560px);
+      padding: clamp(26px, 6vw, 52px);
+      border: 1px solid rgba(245, 197, 66, .55);
+      border-radius: 28px;
+      background: rgba(5, 58, 31, .94);
+      box-shadow: 0 24px 80px rgba(0, 0, 0, .35), inset 0 0 50px rgba(255, 255, 255, .025);
+      text-align: center;
+    }
+
+    .eyebrow {
+      margin: 0 0 12px;
+      color: var(--gold);
+      font-family: Arial, sans-serif;
+      font-size: .73rem;
+      font-weight: 700;
+      letter-spacing: .22em;
+      text-transform: uppercase;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(2.5rem, 9vw, 4.25rem);
+      font-weight: 400;
+      line-height: 1;
+    }
+
+    .intro {
+      max-width: 390px;
+      margin: 18px auto 28px;
+      color: var(--muted);
+      font-size: 1.06rem;
+      line-height: 1.6;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      clip-path: inset(50%);
+    }
+
+    .scanner {
+      position: relative;
+      display: grid;
+      min-height: 230px;
+      overflow: hidden;
+      place-items: center;
+      border: 1px solid rgba(255, 247, 232, .14);
+      border-radius: 18px;
+      background: #052918;
+    }
+
+    .scanner video {
+      display: none;
+      width: 100%;
+      max-height: 340px;
+      object-fit: cover;
+    }
+
+    .scanner.is-active video { display: block; }
+    .scanner.is-active .scanner-hint { display: none; }
+
+    .scanner-hint { padding: 26px; }
+
+    .qr-icon {
+      display: block;
+      margin: 0 auto 13px;
+      color: var(--gold);
+      font-family: Arial, sans-serif;
+      font-size: 2.8rem;
+      line-height: 1;
+    }
+
+    .scanner-hint p {
+      margin: 0;
+      color: var(--muted);
+      font-family: Arial, sans-serif;
+      font-size: .9rem;
+      line-height: 1.5;
+    }
+
+    .actions {
+      display: grid;
+      gap: 12px;
+      margin-top: 18px;
+    }
+
+    button,
+    .code-form button {
+      min-height: 50px;
+      padding: 12px 20px;
+      border: 0;
+      border-radius: 999px;
+      color: white;
+      background: var(--red);
+      cursor: pointer;
+      font: 700 .95rem Arial, sans-serif;
+      transition: transform .18s ease, filter .18s ease;
+    }
+
+    button:hover { filter: brightness(1.08); transform: translateY(-1px); }
+    button:focus-visible, input:focus-visible { outline: 3px solid white; outline-offset: 3px; }
+
+    .secondary {
+      border: 1px solid rgba(255, 247, 232, .2);
+      color: var(--cream);
+      background: transparent;
+    }
+
+    .code-form {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 9px;
+      margin-top: 2px;
+    }
+
+    input {
+      min-width: 0;
+      min-height: 50px;
+      padding: 0 17px;
+      border: 1px solid rgba(255, 247, 232, .22);
+      border-radius: 999px;
+      color: var(--cream);
+      background: rgba(255, 255, 255, .09);
+      font: 1rem Arial, sans-serif;
+    }
+
+    input::placeholder { color: #b7c5ba; }
+
+    .status {
+      min-height: 1.4em;
+      margin: 14px 0 0;
+      color: var(--muted);
+      font: .85rem/1.5 Arial, sans-serif;
+    }
+
+    .status.error { color: #ffaaa3; }
+
+    .surprise-backdrop {
+      display: none;
+      position: fixed;
+      z-index: 20;
+      inset: 0;
+      overflow-y: auto;
+      place-items: center;
+      padding: 22px;
+      background: rgba(3, 18, 10, .82);
+      backdrop-filter: blur(8px);
+    }
+
+    .surprise-backdrop.is-visible { display: grid; }
+
+    .confetti-canvas {
+      position: fixed;
+      z-index: 0;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+
+    .surprise {
+      position: relative;
+      z-index: 1;
+      width: min(100%, 720px);
+      padding: clamp(32px, 7vw, 64px) clamp(22px, 6vw, 54px) 38px;
+      border: 2px solid var(--gold);
+      border-radius: 30px;
+      background:
+        radial-gradient(ellipse at 50% 0%, rgba(198, 40, 40, .25), transparent 55%),
+        #07532f;
+      box-shadow: 0 28px 100px rgba(0, 0, 0, .6), 0 0 0 8px rgba(198, 40, 40, .25);
+      text-align: center;
+      animation: reveal .65s cubic-bezier(.2, .8, .2, 1) both;
+    }
+
+    .modal-close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      display: grid;
+      width: 42px;
+      min-height: 42px;
+      padding: 0;
+      place-items: center;
+      border: 1px solid rgba(255, 255, 255, .35);
+      color: var(--cream);
+      background: rgba(0, 0, 0, .16);
+      font-size: 1.65rem;
+      line-height: 1;
+    }
+
+    .surprise h2 { margin: 0 0 8px; color: var(--gold); font-size: clamp(2.8rem, 9vw, 5rem); font-weight: 400; }
+    .surprise p { margin: 0 0 18px; color: var(--muted); line-height: 1.5; }
+
+    .surprise-image {
+      display: none;
+      width: auto;
+      height: auto;
+      max-width: min(100%, 500px);
+      max-height: min(58vh, 620px);
+      margin: 22px auto;
+      border: 3px solid var(--red);
+      border-radius: 16px;
+      object-fit: contain;
+      background: rgba(0, 0, 0, .2);
+      box-shadow: 0 10px 32px rgba(0, 0, 0, .28);
+    }
+
+    .surprise-image.is-loaded { display: block; animation: image-pop .7s .2s both; }
+    .fallback-art { display: block; width: 140px; height: 140px; margin: 14px auto 18px; }
+    .surprise.has-image .fallback-art { display: none; }
+    .image-note { display: none; font-size: .8rem; }
+    .image-note.is-visible { display: block; }
+    .surprise .secondary { margin-top: 8px; }
+
+    @keyframes reveal {
+      from { opacity: 0; transform: translateY(28px) scale(.94); }
+      to { opacity: 1; transform: translateY(0) scale(1); }
+    }
+
+    @keyframes image-pop {
+      from { opacity: 0; transform: scale(.8) rotate(-3deg); }
+      to { opacity: 1; transform: scale(1) rotate(0); }
+    }
+
+    @keyframes snowfall {
+      from { transform: translateY(-20vh); }
+      to { transform: translateY(120vh); }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
+      .confetti-canvas { display: none; }
+    }
+
+    @media (max-width: 600px) {
+      .surprise-backdrop { align-items: stretch; padding: 0; }
+
+      .surprise {
+        width: 100%;
+        min-height: 100vh;
+        min-height: 100dvh;
+        padding: 58px 16px 20px;
+        border-right: 0;
+        border-left: 0;
+        border-radius: 0;
+        display: flex;
+        flex-direction: column;
+        justify-content: flex-start;
+      }
+
+      .modal-close { top: 10px; right: 12px; }
+      .surprise .eyebrow { display: none; }
+      .surprise h2 { margin-bottom: 4px; font-size: clamp(2rem, 9vw, 3rem); }
+      .surprise p { margin-bottom: 8px; font-size: .98rem; }
+      .surprise-image {
+        max-width: 100%;
+        max-height: min(68vh, calc(100vh - 280px));
+        max-height: min(68dvh, calc(100dvh - 280px));
+        margin: 12px auto;
+      }
+      .fallback-art { width: 104px; height: 104px; margin: 8px auto 12px; }
+      .surprise .secondary { min-height: 46px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <section class="card" aria-labelledby="page-title">
+      <p class="eyebrow">Uma mensagem especial</p>
+      <h1 id="page-title">Feliz Natal</h1>
+      <p class="intro">Aponte a câmera para o QR code e prepare-se. Tem uma surpresa esperando por você! 🎄</p>
+
+      <div class="scanner" id="scanner">
+        <video id="camera" playsinline muted aria-label="Visualização da câmera para ler o QR code"></video>
+        <div class="scanner-hint" id="scanner-hint">
+          <span class="qr-icon" aria-hidden="true">▦</span>
+          <p>Seu leitor de QR code<br>vai aparecer aqui</p>
+        </div>
+      </div>
+
+      <div class="actions">
+        <button id="start-camera" type="button">Ler QR code com a câmera</button>
+        <form class="code-form" id="code-form">
+          <label class="sr-only" for="image-code">Código da imagem</label>
+          <input id="image-code" name="code" autocomplete="off" placeholder="presente_{cod_presente}" required>
+          <button class="secondary" type="submit">Revelar</button>
+        </form>
+      </div>
+      <p class="status" id="status" role="status" aria-live="polite">Use o código presente_alice para a imagem src/alice.jpg. O formato é presente_{cod_presente}.</p>
+
+    </section>
+  </main>
+
+  <div class="surprise-backdrop" id="surprise-backdrop">
+    <canvas class="confetti-canvas" id="confetti" aria-hidden="true"></canvas>
+    <section class="surprise" id="surprise" role="dialog" aria-modal="true" aria-labelledby="surprise-title" aria-describedby="surprise-message" tabindex="-1">
+      <button class="modal-close" id="close-modal" type="button" aria-label="Fechar surpresa">×</button>
+      <p class="eyebrow">Um presente especial para você</p>
+      <h2 id="surprise-title">Surpresa!</h2>
+      <p id="surprise-message">Um presente feito com carinho, especialmente para você.</p>
+      <svg class="fallback-art" viewBox="0 0 120 120" role="img" aria-label="Presente de Natal">
+        <path d="M60 19c-17-20-36-5-25 8 6 7 19 5 25 3-2-9-1-18 0-23" fill="none" stroke="#f5c542" stroke-width="5" stroke-linecap="round"/>
+        <path d="M60 19c17-20 36-5 25 8-6 7-19 5-25 3 2-9 1-18 0-23" fill="none" stroke="#c62828" stroke-width="5" stroke-linecap="round"/>
+        <path d="M17 43h86v18H17z" fill="#c62828"/>
+        <path d="M25 61h70v48H25z" fill="#f5c542"/>
+        <path d="M51 43h18v66H51z" fill="#fffdf7"/>
+        <path d="M25 74h70" stroke="#d9a84e" stroke-width="2" opacity=".6"/>
+      </svg>
+      <img class="surprise-image" id="surprise-image" alt="Imagem surpresa de Natal">
+      <p class="image-note" id="image-note">Não encontrei a imagem. Confira se existe um arquivo em src/ com o código após "presente_" no nome.</p>
+      <button class="secondary" id="again" type="button">Ler outro código</button>
+    </section>
+  </div>
+  <audio id="surprise-sound" preload="auto" src="src/christmas-surprise.mp3"></audio>
+
+  <script src="src/jsQR.js"></script>
+  <script>
+    const camera = document.querySelector("#camera");
+    const scanner = document.querySelector("#scanner");
+    const startButton = document.querySelector("#start-camera");
+    const statusMessage = document.querySelector("#status");
+    const codeForm = document.querySelector("#code-form");
+    const codeInput = document.querySelector("#image-code");
+    const surprise = document.querySelector("#surprise");
+    const surpriseBackdrop = document.querySelector("#surprise-backdrop");
+    const surpriseMessage = document.querySelector("#surprise-message");
+    const surpriseImage = document.querySelector("#surprise-image");
+    const imageNote = document.querySelector("#image-note");
+    const againButton = document.querySelector("#again");
+    const closeModalButton = document.querySelector("#close-modal");
+    const confettiCanvas = document.querySelector("#confetti");
+    const confettiContext = confettiCanvas.getContext("2d");
+    const surpriseSound = document.querySelector("#surprise-sound");
+    const qrCanvas = document.createElement("canvas");
+    const qrContext = qrCanvas.getContext("2d", { willReadFrequently: true });
+    let detector;
+    let stream;
+    let scanning = false;
+    let imageAttempt = 0;
+    let imageCandidates = [];
+    let confettiFrame;
+    let previousFocus;
+
+    function setStatus(message, isError) {
+      statusMessage.textContent = message;
+      statusMessage.classList.toggle("error", Boolean(isError));
+    }
+
+    function stopCamera() {
+      scanning = false;
+      if (stream) {
+        stream.getTracks().forEach((track) => track.stop());
+        stream = undefined;
+      }
+      camera.srcObject = null;
+      scanner.classList.remove("is-active");
+      startButton.textContent = "Ler QR code com a câmera";
+    }
+
+    function reveal(code) {
+      const cleanCode = code.trim();
+      const codeMatch = cleanCode.match(/^presente_([\p{L}\p{N}_-]+)$/u);
+      if (!codeMatch) {
+        setStatus("Código inválido. Use o formato presente_{cod_presente}, por exemplo presente_alice.", true);
+        return;
+      }
+
+      const imageName = codeMatch[1];
+      stopCamera();
+      codeInput.value = cleanCode;
+      previousFocus = document.activeElement;
+      surpriseBackdrop.classList.add("is-visible");
+      document.body.classList.add("modal-open");
+      surprise.classList.remove("has-image");
+      surpriseImage.classList.remove("is-loaded");
+      surpriseImage.removeAttribute("src");
+      imageNote.classList.remove("is-visible");
+      surpriseMessage.textContent = "Uma surpresa preparada com carinho para você!";
+      setStatus("Código reconhecido: " + cleanCode);
+      imageCandidates = [".jpg", ".jpeg", ".png", ".webp", ".gif"].map((extension) =>
+        "src/" + encodeURIComponent(imageName) + extension
+      );
+      imageAttempt = 0;
+      tryNextImage();
+      startConfetti();
+      closeModalButton.focus();
+      surpriseSound.pause();
+      surpriseSound.currentTime = 0;
+      surpriseSound.play().catch(() => {
+        setStatus("O presente foi revelado, mas o áudio não pôde tocar. Verifique o volume e tente novamente.");
+      });
+    }
+
+    function startConfetti() {
+      if (window.matchMedia("(prefers-reduced-motion: reduce)").matches || !confettiContext) return;
+      cancelAnimationFrame(confettiFrame);
+      const ratio = window.devicePixelRatio || 1;
+      const width = window.innerWidth;
+      const height = window.innerHeight;
+      confettiCanvas.width = width * ratio;
+      confettiCanvas.height = height * ratio;
+      confettiContext.setTransform(ratio, 0, 0, ratio, 0, 0);
+      const colors = ["#c62828", "#0b8f4d", "#f5c542", "#fffdf7"];
+      const particles = Array.from({ length: 170 }, () => {
+        const angle = Math.random() * Math.PI * 2;
+        const speed = 3 + Math.random() * 8;
+        return {
+          x: width / 2,
+          y: height / 2,
+          vx: Math.cos(angle) * speed,
+          vy: Math.sin(angle) * speed - 2,
+          size: 4 + Math.random() * 7,
+          rotation: Math.random() * Math.PI,
+          spin: (Math.random() - 0.5) * 0.22,
+          color: colors[Math.floor(Math.random() * colors.length)]
+        };
+      });
+      const started = performance.now();
+
+      function drawConfetti(now) {
+        confettiContext.clearRect(0, 0, width, height);
+        particles.forEach((particle) => {
+          particle.x += particle.vx;
+          particle.y += particle.vy;
+          particle.vy += 0.12;
+          particle.vx *= 0.994;
+          particle.rotation += particle.spin;
+          confettiContext.save();
+          confettiContext.translate(particle.x, particle.y);
+          confettiContext.rotate(particle.rotation);
+          confettiContext.fillStyle = particle.color;
+          confettiContext.fillRect(-particle.size / 2, -particle.size / 2, particle.size, particle.size * 0.65);
+          confettiContext.restore();
+        });
+        if (now - started < 3200) {
+          confettiFrame = requestAnimationFrame(drawConfetti);
+        } else {
+          confettiContext.clearRect(0, 0, width, height);
+        }
+      }
+      confettiFrame = requestAnimationFrame(drawConfetti);
+    }
+
+    function closeSurprise() {
+      surpriseBackdrop.classList.remove("is-visible");
+      document.body.classList.remove("modal-open");
+      surpriseSound.pause();
+      surpriseSound.currentTime = 0;
+      cancelAnimationFrame(confettiFrame);
+      confettiContext.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
+      if (previousFocus && document.contains(previousFocus)) previousFocus.focus();
+    }
+
+    function tryNextImage() {
+      if (imageAttempt >= imageCandidates.length) {
+        imageNote.classList.add("is-visible");
+        return;
+      }
+      surpriseImage.src = imageCandidates[imageAttempt++];
+    }
+
+    surpriseImage.addEventListener("load", () => {
+      surprise.classList.add("has-image");
+      surpriseImage.classList.add("is-loaded");
+      imageNote.classList.remove("is-visible");
+    });
+    surpriseImage.addEventListener("error", tryNextImage);
+
+    async function scanFrame() {
+      if (!scanning || !camera.videoWidth) {
+        if (scanning) setTimeout(() => requestAnimationFrame(scanFrame), 100);
+        return;
+      }
+      try {
+        let value;
+        if (detector) {
+          const codes = await detector.detect(camera);
+          value = codes[0] && codes[0].rawValue;
+        } else {
+          const scale = Math.min(1, 640 / camera.videoWidth);
+          qrCanvas.width = Math.round(camera.videoWidth * scale);
+          qrCanvas.height = Math.round(camera.videoHeight * scale);
+          qrContext.drawImage(camera, 0, 0, qrCanvas.width, qrCanvas.height);
+          const pixels = qrContext.getImageData(0, 0, qrCanvas.width, qrCanvas.height);
+          const result = window.jsQR(pixels.data, pixels.width, pixels.height, {
+            inversionAttempts: "attemptBoth"
+          });
+          value = result && result.data;
+        }
+        if (value) {
+          reveal(value);
+          return;
+        }
+      } catch (error) {
+        setStatus("Não foi possível ler o QR code. Tente novamente ou digite o código.", true);
+        stopCamera();
+        return;
+      }
+      if (scanning) setTimeout(() => requestAnimationFrame(scanFrame), 100);
+    }
+
+    startButton.addEventListener("click", async () => {
+      if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+        setStatus("A câmera precisa de uma conexão segura (HTTPS) ou localhost. Digite o código abaixo.", true);
+        return;
+      }
+      try {
+        detector = undefined;
+        if ("BarcodeDetector" in window) {
+          try {
+            detector = new BarcodeDetector({ formats: ["qr_code"] });
+          } catch (error) {
+            detector = undefined;
+          }
+        }
+        stream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: "environment" } },
+          audio: false
+        });
+        camera.srcObject = stream;
+        await camera.play();
+        scanner.classList.add("is-active");
+        startButton.textContent = "Aponte para o QR code";
+        setStatus("Câmera ativa. Posicione o QR code dentro da área acima.");
+        scanning = true;
+        requestAnimationFrame(scanFrame);
+      } catch (error) {
+        stopCamera();
+        if (error.name === "NotAllowedError" || error.name === "SecurityError") {
+          setStatus("Permita o acesso à câmera nas configurações do navegador e tente novamente.", true);
+        } else if (error.name === "NotFoundError" || error.name === "DevicesNotFoundError") {
+          setStatus("Nenhuma câmera foi encontrada. Conecte uma webcam ou digite o código.", true);
+        } else {
+          setStatus("Não foi possível abrir a câmera. Verifique as permissões e tente novamente.", true);
+        }
+      }
+    });
+
+    codeForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      reveal(codeInput.value);
+    });
+
+    againButton.addEventListener("click", () => {
+      closeSurprise();
+      codeInput.value = "";
+      setStatus("Use o código presente_alice para a imagem src/alice.jpg. O formato é presente_{cod_presente}.");
+      startButton.focus();
+    });
+
+    closeModalButton.addEventListener("click", closeSurprise);
+    surpriseBackdrop.addEventListener("click", (event) => {
+      if (event.target === surpriseBackdrop) closeSurprise();
+    });
+    document.addEventListener("keydown", (event) => {
+      if (!surpriseBackdrop.classList.contains("is-visible")) return;
+      if (event.key === "Escape") {
+        closeSurprise();
+        return;
+      }
+      if (event.key === "Tab") {
+        const focusable = [closeModalButton, againButton];
+        const first = focusable[0];
+        const last = focusable[focusable.length - 1];
+        if (event.shiftKey && document.activeElement === first) {
+          event.preventDefault();
+          last.focus();
+        } else if (!event.shiftKey && document.activeElement === last) {
+          event.preventDefault();
+          first.focus();
+        }
+      }
+    });
+
+    window.addEventListener("pagehide", stopCamera);
+  </script>
+</body>
+</html>
