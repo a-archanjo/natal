@@ -90,6 +90,18 @@
       line-height: 1.6;
     }
 
+    .music-controls {
+      display: flex;
+      justify-content: center;
+      margin: -10px 0 16px;
+    }
+
+    .music-toggle {
+      min-height: 42px;
+      padding: 10px 18px;
+      font-size: .82rem;
+    }
+
     .sr-only {
       position: absolute;
       width: 1px;
@@ -410,6 +422,9 @@
       <p class="eyebrow">Uma mensagem especial</p>
       <h1 id="page-title">Feliz Natal</h1>
       <p class="intro">Aponte a câmera para o QR code e prepare-se. Tem uma surpresa esperando por você! 🎄</p>
+      <div class="music-controls">
+        <button class="secondary music-toggle" id="music-toggle" type="button" aria-pressed="false" hidden>Ativar música de Natal</button>
+      </div>
 
       <div class="scanner" id="scanner">
         <video id="camera" playsinline muted aria-label="Visualização da câmera para ler o QR code"></video>
@@ -437,16 +452,22 @@
           <p class="progress-label" id="letter-progress-label">Carregando imagens disponíveis...</p>
         </div>
         <article class="letter-content" id="letter-content" aria-labelledby="letter-title">
+          
           <h2 class="letter-segment" id="letter-title">❤️ Uma surpresa para você, Thamiris!</h2>
-          <p class="letter-segment">Meu amor,</p>
-          <p class="letter-segment">Antes de qualquer coisa, quero que você saiba que este Natal é ainda mais especial porque tenho você ao meu lado.</p>
-          <p class="letter-segment">Às vezes, fico pensando em como a vida é surpreendente. Entre tantas pessoas, tantos caminhos e tantas possibilidades, tive a sorte de encontrar você. E, desde então, muitos momentos passaram a ter um significado diferente.</p>
-          <p class="letter-segment">Você se tornou alguém com quem quero compartilhar minhas conquistas, meus sonhos, minhas alegrias e até aqueles dias difíceis. Alguém com quem quero construir histórias, colecionar memórias e viver muitos outros Natais.</p>
-          <p class="letter-segment">Talvez eu não consiga expressar todos os dias o quanto você é importante para mim, mas espero que minhas atitudes demonstrem um pouquinho de tudo aquilo que sinto.</p>
-          <p class="letter-segment">Neste Natal, meu desejo é que você nunca se esqueça do quanto é amada, especial e importante na minha vida.</p>
-          <p class="letter-segment">E sabe de uma coisa? Ainda não acabou...</p>
-          <p class="letter-segment">Porque Papai Noel até pode entregar presentes, mas eu tenho uma surpresa preparada especialmente para você. 🎁❤️</p>
-          <p class="letter-segment letter-signoff">Feliz Natal, minha Thamiris! Eu te amo!</p>
+          <p class="letter-segment">Amor,</p>
+          <p class="letter-segment">Eu sei que te devo uma cartinha de amor há muito tempo, e talvez este seja o momento de finalmente cumprir essa promessa.</p>
+          <p class="letter-segment">Mas preciso confessar uma coisa: é muito difícil para mim conseguir demonstrar com palavras o quanto você é importante para mim. Às vezes, parece que qualquer frase que eu tente escrever é pequena demais para representar tudo o que sinto.</p>
+          <p class="letter-segment">Desde que nos conhecemos, sinto que minha vida ganhou um propósito que antes eu nem sabia que estava faltando. De repente, passei a ter motivos a mais para pensar no futuro, fazer planos e enxergar beleza até nas pequenas coisas do dia a dia.</p>
+          <p class="letter-segment">E quando digo pequenas coisas, são pequenas mesmo! Desde começar a tomar cuidado com o horário em que vou sair de casa, pensar onde vamos parar para comer, até me preocupar se vou conseguir matar aquela aranha enorme que aparece no banheiro durante as viagens em família.</p>
+          <p class="letter-segment">São esses pequenos detalhes que me fazem perceber o quanto você mudou minha vida. Porque amar você não está apenas nos grandes momentos, nas datas especiais ou nas declarações bonitas. Está também na rotina, nas preocupações bobas, nas risadas inesperadas e em todas as pequenas experiências que se tornam especiais simplesmente porque estou vivendo ao seu lado.</p>
+          <p class="letter-segment">Saiba que fiz este pequeno site como uma fração de tudo o que sinto por você. Queria encontrar uma maneira diferente de demonstrar meu amor e transformar um pouquinho desse sentimento em algo que você pudesse guardar.</p>
+          <p class="letter-segment">Mas, sinceramente, mesmo que eu fizesse o melhor site do mundo, com as palavras mais bonitas, as animações mais incríveis e todas as surpresas possíveis, ainda assim não conseguiria expressar o quanto você representa para mim.</p>
+          <p class="letter-segment">Você é muito mais do que eu conseguiria colocar em qualquer página.</p>
+          <p class="letter-segment">E se existe algo que quero continuar fazendo, é construir uma história ao seu lado, compartilhar momentos, realizar nossos sonhos e encontrar novos motivos para me apaixonar por você todos os dias.</p>
+          <p class="letter-segment">Neste Natal, quero que você nunca se esqueça do quanto é amada, especial e importante na minha vida.</p>
+          <p class="letter-segment">E sabe de uma coisa? Ainda não acabou... Porque tenho uma surpresa preparada especialmente para você. 🎁❤️</p>
+          <p class="letter-segment letter-signoff">Feliz Natal, minha Thamiris! Obrigado por fazer parte da minha vida. Eu te amo! ❤️</p>
+
         </article>
       </section>
     </section>
@@ -472,6 +493,7 @@
       <button class="secondary" id="again" type="button">Escanear próxima imagem</button>
     </section>
   </div>
+  <audio id="background-music" preload="auto" loop src="src/Michael_Bubl_-_Its_Beginning_to_Look_a_Lot_Like_Christmas_Official_Music_Video.mp3"></audio>
   <audio id="surprise-sound" preload="auto" src="src/christmas-surprise.mp3"></audio>
 
   <script src="src/jsQR.js"></script>
@@ -492,7 +514,10 @@
     const closeModalButton = document.querySelector("#close-modal");
     const confettiCanvas = document.querySelector("#confetti");
     const confettiContext = confettiCanvas.getContext("2d");
+    const backgroundMusic = document.querySelector("#background-music");
+    const musicToggle = document.querySelector("#music-toggle");
     const surpriseSound = document.querySelector("#surprise-sound");
+    backgroundMusic.volume = 0.12;
     const qrCanvas = document.createElement("canvas");
     const qrContext = qrCanvas.getContext("2d", { willReadFrequently: true });
     const letterProgress = document.querySelector("#letter-progress");
@@ -513,10 +538,42 @@
     let pendingImageCode;
     let confettiFrame;
     let previousFocus;
+    let resumeBackgroundMusicAfterModal = false;
 
     function setStatus(message, isError) {
       statusMessage.textContent = message;
       statusMessage.classList.toggle("error", Boolean(isError));
+    }
+
+    async function playBackgroundMusic() {
+      try {
+        await backgroundMusic.play();
+        musicToggle.hidden = false;
+        musicToggle.disabled = false;
+        musicToggle.textContent = "Pausar música de Natal";
+        musicToggle.setAttribute("aria-pressed", "true");
+        return true;
+      } catch (error) {
+        musicToggle.hidden = false;
+        musicToggle.textContent = "Ativar música de Natal";
+        musicToggle.setAttribute("aria-pressed", "false");
+        return false;
+      }
+    }
+
+    function pauseBackgroundMusicForModal() {
+      resumeBackgroundMusicAfterModal = !backgroundMusic.paused;
+      if (resumeBackgroundMusicAfterModal) {
+        backgroundMusic.pause();
+        musicToggle.textContent = "Ativar música de Natal";
+        musicToggle.setAttribute("aria-pressed", "false");
+      }
+    }
+
+    function resumeBackgroundMusic() {
+      if (!resumeBackgroundMusicAfterModal) return;
+      resumeBackgroundMusicAfterModal = false;
+      playBackgroundMusic();
     }
 
     function updateLetterProgress() {
@@ -572,7 +629,7 @@
           const match = filename.match(/^([\p{L}\p{N}_-]+)\.(?:jpe?g|png|webp|gif|avif|bmp)$/iu);
           if (!match) return;
 
-          const imageCode = match[1];
+          const imageCode = match[1].toLowerCase();
           if (!nextImageFiles.has(imageCode)) nextImageFiles.set(imageCode, []);
           nextImageFiles.get(imageCode).push(encodePath(file.path));
         });
@@ -659,13 +716,13 @@
 
     function reveal(code) {
       const cleanCode = code.trim();
-      const codeMatch = cleanCode.match(/^presente_([\p{L}\p{N}_-]+)$/u);
+      const codeMatch = cleanCode.match(/^presente_([\p{L}\p{N}_-]+)$/iu);
       if (!codeMatch) {
         setStatus("Código inválido. Digite um código de imagem válido.", true);
         return;
       }
 
-      const imageName = codeMatch[1];
+      const imageName = codeMatch[1].toLowerCase();
       if (!imageListLoaded) {
         setStatus("Aguarde a lista de imagens do repositório carregar.", true);
         return;
@@ -678,6 +735,7 @@
       stopCamera();
       codeInput.value = cleanCode;
       previousFocus = document.activeElement;
+      pauseBackgroundMusicForModal();
       surpriseBackdrop.classList.add("is-visible");
       surpriseBackdrop.scrollTop = 0;
       document.body.classList.add("modal-open");
@@ -757,6 +815,7 @@
       cancelAnimationFrame(confettiFrame);
       confettiContext.clearRect(0, 0, confettiCanvas.width, confettiCanvas.height);
       if (previousFocus && document.contains(previousFocus)) previousFocus.focus();
+      resumeBackgroundMusic();
     }
 
     function tryNextImage() {
@@ -779,6 +838,24 @@
       }
     });
     surpriseImage.addEventListener("error", tryNextImage);
+
+    musicToggle.addEventListener("click", () => {
+      if (backgroundMusic.paused) {
+        playBackgroundMusic();
+        return;
+      }
+      backgroundMusic.pause();
+      resumeBackgroundMusicAfterModal = false;
+      musicToggle.textContent = "Ativar música de Natal";
+      musicToggle.setAttribute("aria-pressed", "false");
+    });
+
+    backgroundMusic.addEventListener("error", () => {
+      musicToggle.hidden = false;
+      musicToggle.disabled = true;
+      musicToggle.textContent = "Música indisponível";
+      musicToggle.setAttribute("aria-pressed", "false");
+    });
 
     async function scanFrame() {
       if (!scanning || !camera.videoWidth) {
@@ -889,7 +966,11 @@
       }
     });
 
-    window.addEventListener("pagehide", stopCamera);
+    window.addEventListener("pagehide", () => {
+      stopCamera();
+      backgroundMusic.pause();
+    });
+    playBackgroundMusic();
   </script>
 </body>
 </html>
