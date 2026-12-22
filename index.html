@@ -904,27 +904,29 @@
       imageListLoading = true;
 
       try {
-        const response = await fetch("https://api.github.com/repos/a-archanjo/natal/git/trees/main?recursive=1", {
-          headers: { Accept: "application/vnd.github+json" },
-          cache: "no-store"
-        });
-        if (!response.ok) throw new Error("GitHub respondeu com HTTP " + response.status);
+        const response = await fetch("src/imagens.json", { cache: "no-cache" });
+        if (!response.ok) throw new Error("O manifesto respondeu com HTTP " + response.status);
 
-        const repositoryTree = await response.json();
-        if (repositoryTree.truncated || !Array.isArray(repositoryTree.tree)) {
-          throw new Error("A lista de arquivos do repositório está indisponível.");
+        const imagePaths = await response.json();
+        if (!Array.isArray(imagePaths) || imagePaths.some((path) => typeof path !== "string")) {
+          throw new Error("O manifesto de imagens tem um formato inválido.");
         }
 
         const nextImageFiles = new Map();
-        repositoryTree.tree.forEach((file) => {
-          if (file.type !== "blob" || !file.path.startsWith("src/")) return;
-          const filename = file.path.split("/").pop();
+        imagePaths.forEach((imagePath) => {
+          const normalizedPath = imagePath.replace(/\\/g, "/");
+          const pathParts = normalizedPath.split("/");
+          if (!normalizedPath || normalizedPath.startsWith("/") || pathParts.some((part) => !part || part === "..")) {
+            throw new Error("O manifesto contém um caminho de imagem inválido.");
+          }
+
+          const filename = pathParts[pathParts.length - 1];
           const match = filename.match(/^([\p{L}\p{N}_-]+)\.(?:jpe?g|png|webp|gif|avif|bmp)$/iu);
-          if (!match) return;
+          if (!match) throw new Error("O manifesto contém um arquivo que não é uma imagem compatível.");
 
           const imageCode = match[1].toLowerCase();
           if (!nextImageFiles.has(imageCode)) nextImageFiles.set(imageCode, []);
-          nextImageFiles.get(imageCode).push(encodePath(file.path));
+          nextImageFiles.get(imageCode).push(encodePath("src/" + normalizedPath));
         });
 
         if (nextImageFiles.size === 0) {
@@ -976,7 +978,8 @@
           codeInput.disabled = true;
           revealButton.disabled = true;
           letterProgressLabel.textContent = "Não foi possível carregar as imagens.";
-          setStatus("Não foi possível carregar a lista de imagens do GitHub. Verifique a conexão e recarregue a página.", true);
+          const details = error instanceof Error ? " Detalhes: " + error.message : "";
+          setStatus("Não foi possível carregar src/imagens.json." + details + " Verifique a conexão e tente novamente.", true);
         } else {
           setStatus("Não foi possível atualizar a lista do GitHub. Continuarei usando a lista carregada anteriormente.", true);
         }
