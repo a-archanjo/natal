@@ -745,7 +745,6 @@
     const muralViewerCaption = document.querySelector("#mural-viewer-caption");
     const muralViewerCloseButton = document.querySelector("#mural-viewer-close");
     const progressCacheKey = "natal-scanned-images";
-    const progressCacheDuration = 30 * 60 * 1000;
     // Keep this list aligned with src/imagens.json for file:// pages, where fetch is blocked.
     const localImagePaths = [
       "renata_01.jpg",
@@ -779,7 +778,6 @@
     let previousMuralFocus;
     let resumeBackgroundMusicAfterModal = false;
     let progressRestored = false;
-    let progressExpiryTimer;
 
     function setStatus(message, isError) {
       statusMessage.textContent = message;
@@ -974,23 +972,6 @@
       }
     }
 
-    function scheduleProgressExpiry(expiresAt) {
-      window.clearTimeout(progressExpiryTimer);
-      progressExpiryTimer = window.setTimeout(() => {
-        if (expiresAt > Date.now()) {
-          scheduleProgressExpiry(expiresAt);
-          return;
-        }
-        scannedImageCodes.clear();
-        imageMural.replaceChildren();
-        updateImageMuralSummary();
-        updateLetterProgress();
-        if (clearCachedProgress()) {
-          setStatus("O progresso salvo expirou após 30 minutos. Escaneie as imagens novamente.");
-        }
-      }, Math.max(0, expiresAt - Date.now()));
-    }
-
     function readCachedProgress() {
       let serializedProgress;
       try {
@@ -1004,7 +985,7 @@
       let cachedProgress;
       try {
         cachedProgress = JSON.parse(serializedProgress);
-        if (!cachedProgress || !Number.isFinite(cachedProgress.expiresAt) || !Array.isArray(cachedProgress.codes)) {
+        if (!cachedProgress || !Array.isArray(cachedProgress.codes)) {
           throw new TypeError("Formato de cache inválido.");
         }
       } catch (error) {
@@ -1012,25 +993,17 @@
         clearCachedProgress();
         return undefined;
       }
-      if (cachedProgress.expiresAt <= Date.now()) {
-        clearCachedProgress();
-        return undefined;
-      }
       return cachedProgress;
     }
 
     function saveProgress() {
-      const expiresAt = Date.now() + progressCacheDuration;
       try {
         window.localStorage.setItem(progressCacheKey, JSON.stringify({
-          expiresAt,
           codes: Array.from(scannedImageCodes)
         }));
       } catch (error) {
         setStatus("Não foi possível salvar o progresso neste navegador.", true);
-        return;
       }
-      scheduleProgressExpiry(expiresAt);
     }
 
     function restoreProgress() {
@@ -1046,9 +1019,7 @@
         scannedImageCodes.add(imageCode);
         addImageToMural(imageCode);
       });
-      if (scannedImageCodes.size > 0) {
-        scheduleProgressExpiry(cachedProgress.expiresAt);
-      } else {
+      if (scannedImageCodes.size === 0) {
         clearCachedProgress();
       }
       updateLetterProgress();
@@ -1098,7 +1069,6 @@
           scannedImageCodes.clear();
           imageMural.replaceChildren();
           updateImageMuralSummary();
-          window.clearTimeout(progressExpiryTimer);
           progressRestored = true;
           const cacheCleared = clearCachedProgress();
           totalImages = 0;
@@ -1132,12 +1102,12 @@
         startButton.disabled = false;
         codeInput.disabled = false;
         revealButton.disabled = false;
-        restoreProgress();
-        updateLetterProgress();
         if (listChanged) {
           const prefix = window.location.protocol === "file:" ? "Lista local carregada: " : "Lista atualizada: ";
           setStatus(prefix + totalImages + " imagens disponíveis. Escaneie cada uma para revelar a carta.");
         }
+        restoreProgress();
+        updateLetterProgress();
       } catch (error) {
         if (!imageListLoaded) {
           startButton.disabled = true;
