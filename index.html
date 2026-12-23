@@ -315,6 +315,74 @@
       font: .82rem/1.4 Arial, sans-serif !important;
     }
 
+    .recipients-progress {
+      margin-top: 24px;
+      padding-top: 22px;
+      border-top: 1px solid rgba(245, 197, 66, .35);
+      text-align: left;
+    }
+
+    .recipients-progress h2 {
+      margin: 0;
+      color: var(--gold);
+      font-size: 1.35rem;
+      font-weight: 400;
+      text-align: center;
+    }
+
+    .recipient-progress-status {
+      margin: 8px 0 0;
+      color: var(--muted);
+      font: .85rem/1.5 Arial, sans-serif;
+      text-align: center;
+    }
+
+    .recipient-progress-list {
+      display: grid;
+      gap: 12px;
+      margin: 18px 0 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .recipient-progress-item {
+      padding: 14px;
+      border: 1px solid rgba(245, 197, 66, .35);
+      border-radius: 14px;
+      background: rgba(0, 0, 0, .14);
+    }
+
+    .recipient-progress-item h3 {
+      margin: 0 0 10px;
+      color: var(--cream);
+      font: 700 1rem Arial, sans-serif;
+    }
+
+    .recipient-progress-track {
+      height: 10px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 253, 247, .35);
+      border-radius: 999px;
+      background: rgba(0, 0, 0, .22);
+    }
+
+    .recipient-progress-fill {
+      display: block;
+      width: 0;
+      height: 100%;
+      border-radius: inherit;
+      background: linear-gradient(90deg, var(--red), var(--gold), #0b8f4d);
+      transition: width .45s ease;
+    }
+
+    .recipient-progress-count,
+    .recipient-progress-codes {
+      margin: 7px 0 0;
+      color: var(--muted);
+      font: .78rem/1.5 Arial, sans-serif;
+      overflow-wrap: anywhere;
+    }
+
     .letter-content {
       width: min(100%, 620px);
       margin: 20px auto 12px;
@@ -568,6 +636,12 @@
       </div>
       <p class="status" id="status" role="status" aria-live="polite">Carregando a lista de imagens do repositório...</p>
 
+      <section class="recipients-progress" aria-labelledby="recipients-progress-title">
+        <h2 id="recipients-progress-title">Progresso dos presentes</h2>
+        <p class="recipient-progress-status" id="recipient-progress-status" role="status" aria-live="polite">Carregando presentes...</p>
+        <ul class="recipient-progress-list" id="recipient-progress-list" aria-label="Progresso dos presentes por pessoa"></ul>
+      </section>
+
       <section class="letter-section" aria-labelledby="letter-title">
         <div class="letter-progress">
           <div class="progress-track" id="letter-progress" role="progressbar" aria-label="Progresso da carta" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0">
@@ -662,6 +736,8 @@
     const letterProgress = document.querySelector("#letter-progress");
     const letterProgressFill = document.querySelector("#letter-progress-fill");
     const letterProgressLabel = document.querySelector("#letter-progress-label");
+    const recipientProgressStatus = document.querySelector("#recipient-progress-status");
+    const recipientProgressList = document.querySelector("#recipient-progress-list");
     const letterSegments = Array.from(document.querySelectorAll(".letter-segment"));
     const imageMural = document.querySelector("#image-mural-grid");
     const imageMuralCount = document.querySelector("#image-mural-count");
@@ -674,6 +750,7 @@
     const progressCacheDuration = 30 * 60 * 1000;
     const scannedImageCodes = new Set();
     let availableImageFiles = new Map();
+    let recipientImageCodes = new Map();
     let imageListLoaded = false;
     let imageListLoading = false;
     let lastImageListFetch = 0;
@@ -739,6 +816,7 @@
       letterProgress.setAttribute("aria-valuenow", String(count));
       letterProgress.setAttribute("aria-valuemax", String(Math.max(totalImages, 1)));
       letterProgressFill.style.width = (totalImages ? count / totalImages * 100 : 0) + "%";
+      updateRecipientProgress();
 
       if (!imageListLoaded) {
         letterProgressLabel.textContent = "Carregando imagens disponíveis...";
@@ -751,6 +829,76 @@
         letterProgressLabel.textContent = count + " de " + totalImages + " imagens diferentes escaneadas. Escaneie uma nova imagem para revelar mais.";
         againButton.textContent = "Escanear próxima imagem";
       }
+    }
+
+    function renderRecipientProgress() {
+      recipientImageCodes = new Map();
+      availableImageFiles.forEach((_, imageCode) => {
+        const match = imageCode.match(/^(.+)_([0-9]+)$/u);
+        if (!match) return;
+        if (!recipientImageCodes.has(match[1])) recipientImageCodes.set(match[1], []);
+        recipientImageCodes.get(match[1]).push(imageCode);
+      });
+
+      recipientProgressList.replaceChildren();
+      if (recipientImageCodes.size === 0) {
+        recipientProgressStatus.textContent = "Nenhum presente identificado por pessoa foi encontrado.";
+        return;
+      }
+
+      recipientProgressStatus.textContent = "Acompanhe os presentes revelados para cada pessoa.";
+      recipientImageCodes.forEach((codes, recipient) => {
+        const name = recipient
+          .replace(/_/g, " ")
+          .replace(/(^|\s)\p{L}/gu, (letter) => letter.toLocaleUpperCase("pt-BR"));
+        const item = document.createElement("li");
+        item.className = "recipient-progress-item";
+        item.dataset.recipient = recipient;
+
+        const heading = document.createElement("h3");
+        heading.textContent = name;
+
+        const track = document.createElement("div");
+        track.className = "recipient-progress-track";
+        track.setAttribute("role", "progressbar");
+        track.setAttribute("aria-label", "Progresso dos presentes de " + name);
+        track.setAttribute("aria-valuemin", "0");
+        track.setAttribute("aria-valuemax", String(codes.length));
+        track.setAttribute("aria-valuenow", "0");
+
+        const fill = document.createElement("span");
+        fill.className = "recipient-progress-fill";
+        track.append(fill);
+
+        const count = document.createElement("p");
+        count.className = "recipient-progress-count";
+
+        const identifiers = document.createElement("p");
+        identifiers.className = "recipient-progress-codes";
+        identifiers.textContent = "Identificadores: " + codes.map((code) => "presente_" + code).join(", ");
+
+        item.append(heading, track, count, identifiers);
+        recipientProgressList.append(item);
+      });
+      updateRecipientProgress();
+    }
+
+    function updateRecipientProgress() {
+      recipientProgressList.querySelectorAll(".recipient-progress-item").forEach((item) => {
+        const codes = recipientImageCodes.get(item.dataset.recipient) || [];
+        const count = codes.filter((code) => scannedImageCodes.has(code)).length;
+        const track = item.querySelector(".recipient-progress-track");
+        const fill = item.querySelector(".recipient-progress-fill");
+        const label = item.querySelector(".recipient-progress-count");
+        const name = item.querySelector("h3").textContent;
+
+        track.setAttribute("aria-valuenow", String(count));
+        fill.style.width = (count / codes.length * 100) + "%";
+        label.textContent = count + " de " + codes.length + (codes.length === 1
+          ? " presente revelado."
+          : " presentes revelados.");
+        track.setAttribute("aria-label", "Progresso dos presentes de " + name + ": " + count + " de " + codes.length);
+      });
     }
 
     function updateImageMuralSummary() {
@@ -931,6 +1079,7 @@
 
         if (nextImageFiles.size === 0) {
           availableImageFiles = nextImageFiles;
+          renderRecipientProgress();
           scannedImageCodes.clear();
           imageMural.replaceChildren();
           updateImageMuralSummary();
@@ -955,6 +1104,7 @@
         const listChanged = !imageListLoaded || previousCodes !== nextCodes;
         availableImageFiles = nextImageFiles;
         totalImages = availableImageFiles.size;
+        if (listChanged) renderRecipientProgress();
         scannedImageCodes.forEach((code) => {
           if (!availableImageFiles.has(code)) scannedImageCodes.delete(code);
         });
@@ -978,6 +1128,7 @@
           codeInput.disabled = true;
           revealButton.disabled = true;
           letterProgressLabel.textContent = "Não foi possível carregar as imagens.";
+          recipientProgressStatus.textContent = "Não foi possível carregar o progresso dos presentes.";
           const details = error instanceof Error ? " Detalhes: " + error.message : "";
           setStatus("Não foi possível carregar src/imagens.json." + details + " Verifique a conexão e tente novamente.", true);
         } else {
