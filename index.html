@@ -771,6 +771,7 @@
     let detector;
     let stream;
     let scanning = false;
+    let lastDetectedCode;
     let imageAttempt = 0;
     let imageCandidates = [];
     let pendingImageCode;
@@ -1183,6 +1184,7 @@
 
     function stopCamera() {
       scanning = false;
+      lastDetectedCode = undefined;
       if (stream) {
         stream.getTracks().forEach((track) => track.stop());
         stream = undefined;
@@ -1357,9 +1359,11 @@
           });
           value = result && result.data;
         }
-        if (value) {
+        if (value && value !== lastDetectedCode) {
+          lastDetectedCode = value;
           reveal(value);
-          return;
+        } else if (!value) {
+          lastDetectedCode = undefined;
         }
       } catch (error) {
         setStatus("Não foi possível ler o QR code. Tente novamente ou digite o código.", true);
