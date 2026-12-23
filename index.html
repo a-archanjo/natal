@@ -1196,7 +1196,7 @@
 
     function reveal(code) {
       const cleanCode = code.trim();
-      const codeMatch = cleanCode.match(/^presente_([\p{L}\p{N}_-]+)$/iu);
+      const codeMatch = cleanCode.match(/^presente_([\p{L}\p{N}_-]+)(?:\.(?:jpe?g|png|webp|gif|avif|bmp))?$/iu);
       if (!codeMatch) {
         setStatus("Código inválido. Digite um código de imagem válido.", true);
         return;

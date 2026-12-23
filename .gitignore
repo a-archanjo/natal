@@ -1,0 +1,7 @@
+# Created by venv; see https://docs.python.org/3/library/venv.html
+*
+!.gitignore
+!src/
+src/*
+!src/renata_01.jpg
+!src/thamiris_07.jpg
