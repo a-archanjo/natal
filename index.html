@@ -375,8 +375,7 @@
       transition: width .45s ease;
     }
 
-    .recipient-progress-count,
-    .recipient-progress-codes {
+    .recipient-progress-count {
       margin: 7px 0 0;
       color: var(--muted);
       font: .78rem/1.5 Arial, sans-serif;
@@ -748,6 +747,20 @@
     const muralViewerCloseButton = document.querySelector("#mural-viewer-close");
     const progressCacheKey = "natal-scanned-images";
     const progressCacheDuration = 30 * 60 * 1000;
+    // Keep this list aligned with src/imagens.json for file:// pages, where fetch is blocked.
+    const localImagePaths = [
+      "renata_01.jpg",
+      "regilaine_01.jpg",
+      "resenha.jpg",
+      "thamiris_01.jpg",
+      "thamiris_02.jpg",
+      "thamiris_03.jpg",
+      "thamiris_04.jpg",
+      "thamiris_05.jpg",
+      "thamiris_06.jpg",
+      "thamiris_07.jpg"
+    ];
+    const imageCodeAliases = new Map([["reanta_01", "renata_01"]]);
     const scannedImageCodes = new Set();
     let availableImageFiles = new Map();
     let recipientImageCodes = new Map();
@@ -873,11 +886,7 @@
         const count = document.createElement("p");
         count.className = "recipient-progress-count";
 
-        const identifiers = document.createElement("p");
-        identifiers.className = "recipient-progress-codes";
-        identifiers.textContent = "Identificadores: " + codes.map((code) => "presente_" + code).join(", ");
-
-        item.append(heading, track, count, identifiers);
+        item.append(heading, track, count);
         recipientProgressList.append(item);
       });
       updateRecipientProgress();
@@ -917,7 +926,7 @@
       const button = document.createElement("button");
       button.className = "image-mural-button";
       button.type = "button";
-      button.setAttribute("aria-label", "Visualizar presente_" + imageCode);
+      button.setAttribute("aria-label", "Visualizar presente revelado");
 
       const image = document.createElement("img");
       image.alt = "";
@@ -932,17 +941,17 @@
       button.append(image);
 
       const caption = document.createElement("span");
-      caption.textContent = "presente_" + imageCode;
+      caption.textContent = "Presente revelado";
       item.append(button, caption);
       imageMural.append(item);
       updateImageMuralSummary();
     }
 
-    function openMuralViewer(image, imageCode) {
+    function openMuralViewer(image) {
       previousMuralFocus = document.activeElement;
       muralViewerImage.src = image.currentSrc || image.src;
-      muralViewerImage.alt = "Imagem descoberta: presente_" + imageCode;
-      muralViewerCaption.textContent = "presente_" + imageCode;
+      muralViewerImage.alt = "Imagem de presente revelado";
+      muralViewerCaption.textContent = "Presente revelado";
       muralViewerBackdrop.classList.add("is-visible");
       document.body.classList.add("modal-open");
       muralViewerCloseButton.focus();
@@ -1031,9 +1040,11 @@
       if (!cachedProgress) return;
 
       cachedProgress.codes.forEach((code) => {
-        if (typeof code !== "string" || !availableImageFiles.has(code) || scannedImageCodes.has(code)) return;
-        scannedImageCodes.add(code);
-        addImageToMural(code);
+        if (typeof code !== "string") return;
+        const imageCode = imageCodeAliases.get(code) || code;
+        if (!availableImageFiles.has(imageCode) || scannedImageCodes.has(imageCode)) return;
+        scannedImageCodes.add(imageCode);
+        addImageToMural(imageCode);
       });
       if (scannedImageCodes.size > 0) {
         scheduleProgressExpiry(cachedProgress.expiresAt);
@@ -1052,10 +1063,14 @@
       imageListLoading = true;
 
       try {
-        const response = await fetch("src/imagens.json", { cache: "no-cache" });
-        if (!response.ok) throw new Error("O manifesto respondeu com HTTP " + response.status);
-
-        const imagePaths = await response.json();
+        let imagePaths;
+        if (window.location.protocol === "file:") {
+          imagePaths = localImagePaths;
+        } else {
+          const response = await fetch("src/imagens.json", { cache: "no-cache" });
+          if (!response.ok) throw new Error("O manifesto respondeu com HTTP " + response.status);
+          imagePaths = await response.json();
+        }
         if (!Array.isArray(imagePaths) || imagePaths.some((path) => typeof path !== "string")) {
           throw new Error("O manifesto de imagens tem um formato inválido.");
         }
@@ -1120,7 +1135,8 @@
         restoreProgress();
         updateLetterProgress();
         if (listChanged) {
-          setStatus("Lista atualizada: " + totalImages + " imagens disponíveis. Escaneie cada uma para revelar a carta.");
+          const prefix = window.location.protocol === "file:" ? "Lista local carregada: " : "Lista atualizada: ";
+          setStatus(prefix + totalImages + " imagens disponíveis. Escaneie cada uma para revelar a carta.");
         }
       } catch (error) {
         if (!imageListLoaded) {
@@ -1184,7 +1200,8 @@
         return;
       }
 
-      const imageName = codeMatch[1].toLowerCase();
+      const requestedImageName = codeMatch[1].toLowerCase();
+      const imageName = imageCodeAliases.get(requestedImageName) || requestedImageName;
       if (!imageListLoaded) {
         setStatus("Aguarde a lista de imagens do repositório carregar.", true);
         return;
@@ -1195,7 +1212,6 @@
       }
 
       stopCamera();
-      codeInput.value = cleanCode;
       previousFocus = document.activeElement;
       pauseBackgroundMusicForModal();
       surpriseBackdrop.classList.add("is-visible");
@@ -1205,7 +1221,7 @@
       surpriseImage.classList.remove("is-loaded");
       imageNote.classList.remove("is-visible");
       surpriseMessage.textContent = "Uma surpresa preparada com carinho para você!";
-      setStatus("Código reconhecido: " + cleanCode);
+      setStatus("Código reconhecido. Presente revelado.");
       pendingImageCode = imageName;
       imageCandidates = [...availableImageFiles.get(imageName)];
       imageAttempt = 0;
@@ -1272,6 +1288,7 @@
     function closeSurprise() {
       surpriseBackdrop.classList.remove("is-visible");
       document.body.classList.remove("modal-open");
+      codeInput.value = "";
       surpriseSound.pause();
       surpriseSound.currentTime = 0;
       cancelAnimationFrame(confettiFrame);
@@ -1414,7 +1431,7 @@
       const item = button && button.closest(".image-mural-item");
       const image = button && button.querySelector("img");
       if (!item || !image) return;
-      openMuralViewer(image, item.dataset.imageCode);
+      openMuralViewer(image);
     });
     muralViewerCloseButton.addEventListener("click", closeMuralViewer);
     muralViewerBackdrop.addEventListener("click", (event) => {
