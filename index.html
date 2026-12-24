@@ -494,6 +494,77 @@
       text-align: center;
     }
 
+    .map-section {
+      margin-top: 30px;
+      padding-top: 24px;
+      border-top: 1px solid rgba(245, 197, 66, .35);
+      text-align: center;
+    }
+
+    .map-section h2 {
+      margin: 0;
+      color: var(--gold);
+      font-size: 1.35rem;
+    }
+
+    .map-timer {
+      margin: 10px 0;
+      color: var(--muted);
+      font: .95rem/1.5 Arial, sans-serif;
+    }
+
+    .gift-map {
+      width: 100%;
+      height: min(75vh, 900px);
+      min-height: 420px;
+      border: 1px solid rgba(245, 197, 66, .45);
+      border-radius: 12px;
+      background: white;
+    }
+
+    .map-download {
+      display: inline-block;
+      margin-top: 10px;
+      color: var(--gold);
+      font: .9rem Arial, sans-serif;
+    }
+
+    .clue-section {
+      margin-top: 30px;
+      padding-top: 24px;
+      border-top: 1px solid rgba(245, 197, 66, .35);
+      text-align: left;
+    }
+
+    .clue-section h2 {
+      margin: 0;
+      color: var(--gold);
+      font-size: 1.35rem;
+      text-align: center;
+    }
+
+    .clue-progress {
+      margin: 10px 0;
+      color: var(--muted);
+      font: .9rem/1.5 Arial, sans-serif;
+      text-align: center;
+    }
+
+    .gift-clues {
+      display: grid;
+      gap: 12px;
+      margin: 18px 0 0;
+      padding-left: 2rem;
+    }
+
+    .gift-clues li {
+      padding: 12px 14px;
+      border: 1px solid rgba(245, 197, 66, .35);
+      border-radius: 12px;
+      color: var(--cream);
+      font: .95rem/1.55 Arial, sans-serif;
+    }
+
     .mural-viewer-backdrop {
       display: none;
       position: fixed;
@@ -673,6 +744,32 @@
         <p class="image-mural-empty" id="image-mural-empty">As imagens reveladas vão aparecer aqui.</p>
         <ul class="image-mural-grid" id="image-mural-grid" aria-label="Imagens descobertas"></ul>
       </section>
+
+      <section class="clue-section" aria-labelledby="clue-title">
+        <h2 id="clue-title">Dicas dos presentes</h2>
+        <p class="clue-progress" id="clue-progress" role="status" aria-live="polite">A primeira dica está liberada. Leia um QR Code para receber a próxima.</p>
+        <ol class="gift-clues" id="gift-clues">
+          <li>Enfrento ondas sem sair do lugar e estou sempre pronta para uma aventura no mar. Procure por perto de quem desafia as ondas para encontrar sua próxima surpresa.</li>
+          <li hidden>Entre objetos esquecidos e coisas sem muito valor, existe um pequeno tesouro à espera de seu descobridor. Procure onde as tralhas descansam, em um quarto onde o frio artificial não tem vez.</li>
+          <li hidden>Sou uma passagem que se abre e se fecha, mas hoje guardo algo que não deve passar despercebido. Em um quarto longe do térreo, procure aquilo que fica escondido atrás de mim.</li>
+          <li hidden>Onde os meninos descansam, há um móvel que guarda mais do que aparenta. Não procure dentro dele, mas observe com atenção quem está ao seu lado.</li>
+          <li hidden>As lembranças de uma cidade litorânea estão reunidas em um só lugar. Entre enfeites e recordações, olhe para baixo: talvez a surpresa esteja mais perto do chão do que você imagina.</li>
+          <li hidden>Quando o sol tenta entrar, sou eu quem controla sua passagem. No andar de cima, perto do lugar onde todos se reúnem, escondo algo atrás do meu movimento.</li>
+          <li hidden>Entre as participantes de um comitê que leva o nome de uma cidade, uma delas tem algo especial escondido. Descubra quem é e procure onde as portas encontram seus limites.</li>
+          <li hidden>Alguns carros descansam em seu lugar de costume, mas nem tudo por ali serve para estacionar. Perto deles, existe uma mesa cheia de coisas diversas. O segredo está embaixo dela.</li>
+          <li hidden>Sou o centro das atenções quando todos se reúnem para assistir a algo. Não preciso de controle remoto para revelar o que está escondido ao meu lado.</li>
+          <li hidden>Há um caminho onde a limpeza é prioridade, mas hoje a missão não é limpar. Siga na direção de onde o lazer e a água se encontram. O próximo presente está esperando nessa região.</li>
+        </ol>
+      </section>
+
+      <section class="map-section" aria-labelledby="map-title">
+        <h2 id="map-title">Mapa dos presentes</h2>
+        <p class="map-timer" id="map-timer" role="status" aria-live="polite">O mapa será liberado 30 minutos após a primeira leitura de QR code.</p>
+        <div id="gift-map-container" hidden>
+          <iframe class="gift-map" src="src/mapa-presentes.pdf" title="Mapa com a localização de todos os presentes"></iframe>
+          <a class="map-download" href="src/mapa-presentes.pdf" target="_blank" rel="noopener">Abrir ou baixar o mapa</a>
+        </div>
+      </section>
     </section>
   </main>
 
@@ -740,11 +837,17 @@
     const imageMural = document.querySelector("#image-mural-grid");
     const imageMuralCount = document.querySelector("#image-mural-count");
     const imageMuralEmpty = document.querySelector("#image-mural-empty");
+    const giftClues = Array.from(document.querySelectorAll("#gift-clues li"));
+    const clueProgress = document.querySelector("#clue-progress");
+    const mapTimer = document.querySelector("#map-timer");
+    const giftMapContainer = document.querySelector("#gift-map-container");
     const muralViewerBackdrop = document.querySelector("#mural-viewer-backdrop");
     const muralViewerImage = document.querySelector("#mural-viewer-image");
     const muralViewerCaption = document.querySelector("#mural-viewer-caption");
     const muralViewerCloseButton = document.querySelector("#mural-viewer-close");
     const progressCacheKey = "natal-scanned-images";
+    const mapFirstScanKey = "natal-map-first-scan";
+    const mapDelayMilliseconds = 45 * 60 * 1000;
     // Keep this list aligned with src/imagens.json for file:// pages, where fetch is blocked.
     const localImagePaths = [
       "renata_01.jpg",
@@ -778,6 +881,60 @@
     let previousMuralFocus;
     let resumeBackgroundMusicAfterModal = false;
     let progressRestored = false;
+    let mapTimerInterval;
+
+    function updateMapAvailability() {
+      let firstScanAt;
+      try {
+        firstScanAt = Number(window.localStorage.getItem(mapFirstScanKey));
+      } catch (error) {
+        mapTimer.textContent = "Não foi possível acessar o temporizador neste navegador.";
+        return;
+      }
+
+      if (!firstScanAt) {
+        mapTimer.textContent = "O mapa será liberado 45 minutos após a primeira leitura de QR code.";
+        return;
+      }
+      if (!Number.isFinite(firstScanAt) || firstScanAt < 0) {
+        mapTimer.textContent = "O horário inicial do temporizador está inválido; não foi possível liberar o mapa.";
+        return;
+      }
+
+      const remaining = Math.max(0, firstScanAt + mapDelayMilliseconds - Date.now());
+      if (remaining === 0) {
+        mapTimer.textContent = "Tempo concluído! O mapa com a localização de todos os presentes está liberado.";
+        giftMapContainer.hidden = false;
+        if (mapTimerInterval) {
+          window.clearInterval(mapTimerInterval);
+          mapTimerInterval = undefined;
+        }
+        return;
+      }
+
+      const minutes = Math.floor(remaining / 60000);
+      const seconds = Math.floor(remaining % 60000 / 1000);
+      mapTimer.textContent = "O mapa será liberado em " + String(minutes).padStart(2, "0") + ":" + String(seconds).padStart(2, "0") + ".";
+      if (!mapTimerInterval) mapTimerInterval = window.setInterval(updateMapAvailability, 1000);
+    }
+
+    function startMapTimer() {
+      try {
+        if (window.localStorage.getItem(mapFirstScanKey) === null) {
+          window.localStorage.setItem(mapFirstScanKey, String(Date.now()));
+        }
+      } catch (error) {
+        mapTimer.textContent = "Não foi possível salvar o início do temporizador neste navegador.";
+        setStatus("Não foi possível salvar o início do temporizador neste navegador.", true);
+        return;
+      }
+      updateMapAvailability();
+    }
+
+    updateMapAvailability();
+    window.addEventListener("storage", (event) => {
+      if (event.key === mapFirstScanKey) updateMapAvailability();
+    });
 
     function setStatus(message, isError) {
       statusMessage.textContent = message;
@@ -821,6 +978,7 @@
         ? Math.ceil(count / totalImages * letterSegments.length)
         : 0;
 
+      updateClueProgress();
       letterSegments.forEach((segment, index) => {
         segment.classList.toggle("is-revealed", index < visibleSegments);
       });
@@ -839,6 +997,20 @@
       } else {
         letterProgressLabel.textContent = count + " de " + totalImages + " imagens diferentes escaneadas. Escaneie uma nova imagem para revelar mais.";
         againButton.textContent = "Escanear próxima imagem";
+      }
+    }
+
+    function updateClueProgress() {
+      const count = Math.min(scannedImageCodes.size + 1, giftClues.length);
+      giftClues.forEach((clue, index) => {
+        clue.hidden = index >= count;
+      });
+      if (count === 1) {
+        clueProgress.textContent = "A primeira dica está liberada. Leia um QR Code para receber a próxima.";
+      } else if (count === giftClues.length) {
+        clueProgress.textContent = "Todas as dicas foram reveladas.";
+      } else {
+        clueProgress.textContent = count + " de " + giftClues.length + " dicas reveladas.";
       }
     }
 
@@ -1130,6 +1302,7 @@
         setStatus("Esta imagem não consta na lista atual do repositório. Envie-a para src/ e atualize a página.", true);
         return;
       }
+      startMapTimer();
       if (scannedImageCodes.has(imageCode)) {
         setStatus("Essa imagem já foi escaneada. " + letterProgressLabel.textContent);
         return;
