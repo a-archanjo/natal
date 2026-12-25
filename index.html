@@ -1083,17 +1083,18 @@
     const mapDelayMilliseconds = 30 * 60 * 1000;
     // Keep this list aligned with src/imagens.json for file:// pages, where fetch is blocked.
     const localImagePaths = [
-      "renata_01.jpg",
-      "regilaine_01.jpg",
-      "resenha.jpg",
-      "thamiris_01.jpg",
-      "thamiris_02.jpg",
-      "thamiris_03.jpg",
-      "thamiris_04.jpg",
-      "thamiris_05.jpg",
-      "thamiris_06.jpg",
-      "thamiris_07.jpg"
+      "img/renata_01.jpg",
+      "img/regilaine_01.jpg",
+      "img/resenha.jpg",
+      "img/thamiris_01.jpg",
+      "img/thamiris_02.jpg",
+      "img/thamiris_03.jpg",
+      "img/thamiris_04.jpg",
+      "img/thamiris_05.jpg",
+      "img/thamiris_06.jpg",
+      "img/thamiris_07.jpg"
     ];
+    const giftRecipientPrefixes = ["thamiris", "renata", "regilaine"];
     const imageCodeAliases = new Map([["reanta_01", "renata_01"]]);
     const scannedImageCodes = new Set();
     let availableImageFiles = new Map();
@@ -1342,7 +1343,7 @@
     }
 
     function updateClueProgress() {
-      const count = Math.min(scannedImageCodes.size + 1, giftClues.length);
+      const count = Math.min(countScannedGiftImages() + 1, giftClues.length);
       if (count > unlockedClueCount) activeClueIndex = count - 1;
       unlockedClueCount = count;
       if (count === 1) {
@@ -1353,6 +1354,18 @@
         clueProgress.textContent = count + " de " + giftClues.length + " dicas reveladas.";
       }
       renderClueCards();
+    }
+
+    function getGiftRecipient(imageCode) {
+      return giftRecipientPrefixes.find((prefix) => imageCode.startsWith(prefix));
+    }
+
+    function countScannedGiftImages() {
+      let count = 0;
+      scannedImageCodes.forEach((imageCode) => {
+        if (getGiftRecipient(imageCode)) count += 1;
+      });
+      return count;
     }
 
     function renderClueCards() {
@@ -1422,10 +1435,10 @@
     function renderRecipientProgress() {
       recipientImageCodes = new Map();
       availableImageFiles.forEach((_, imageCode) => {
-        const match = imageCode.match(/^(.+)_([0-9]+)$/u);
-        if (!match) return;
-        if (!recipientImageCodes.has(match[1])) recipientImageCodes.set(match[1], []);
-        recipientImageCodes.get(match[1]).push(imageCode);
+        const recipient = getGiftRecipient(imageCode);
+        if (!recipient) return;
+        if (!recipientImageCodes.has(recipient)) recipientImageCodes.set(recipient, []);
+        recipientImageCodes.get(recipient).push(imageCode);
       });
 
       recipientProgressList.replaceChildren();
@@ -1656,7 +1669,7 @@
           revealButton.disabled = true;
           updateLetterProgress();
           setStatus(cacheCleared
-            ? "Nenhuma imagem foi encontrada na pasta src/ do repositório."
+            ? "Nenhuma imagem foi encontrada na pasta src/img/ do repositório."
             : "Nenhuma imagem foi encontrada e não foi possível limpar o progresso salvo.", true);
           return;
         }
@@ -1704,7 +1717,7 @@
 
     function registerScannedImage(imageCode) {
       if (!availableImageFiles.has(imageCode)) {
-        setStatus("Esta imagem não consta na lista atual do repositório. Envie-a para src/ e atualize a página.", true);
+        setStatus("Esta imagem não consta na lista atual do repositório. Envie-a para src/img/ e atualize a página.", true);
         return;
       }
       startMapTimer();
@@ -1756,7 +1769,7 @@
         return;
       }
       if (!availableImageFiles.has(imageName)) {
-        setStatus("Essa imagem não consta na lista atual do repositório. Envie-a para src/ e tente novamente.", true);
+        setStatus("Essa imagem não consta na lista atual do repositório. Envie-a para src/img/ e tente novamente.", true);
         return;
       }
 

@@ -3,8 +3,8 @@
 !.gitignore
 !src/
 src/*
-!src/renata_01.jpg
-!src/thamiris_07.jpg
+!src/img/
+!src/img/*.jpg
 !src/mapa-presentes.jpg
 !src/mapa-presentes.pdf
 !src/favicon.png
