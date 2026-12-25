@@ -1081,7 +1081,7 @@
     const progressCacheKey = "natal-scanned-images";
     const mapFirstScanKey = "natal-map-first-scan";
     const mapDelayMilliseconds = 30 * 60 * 1000;
-    // Keep this list aligned with src/imagens.json for file:// pages, where fetch is blocked.
+    // Keep this list aligned with the img/ entries in src/imagens.json for file:// pages.
     const localImagePaths = [
       "img/renata_01.jpg",
       "img/regilaine_01.jpg",
@@ -1643,6 +1643,7 @@
           if (!normalizedPath || normalizedPath.startsWith("/") || pathParts.some((part) => !part || part === "..")) {
             throw new Error("O manifesto contém um caminho de imagem inválido.");
           }
+          if (pathParts[0] !== "img") return;
 
           const filename = pathParts[pathParts.length - 1];
           const match = filename.match(/^([\p{L}\p{N}_-]+)\.(?:jpe?g|png|webp|gif|avif|bmp)$/iu);
