@@ -4,6 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#0b6037">
+  <link rel="icon" type="image/png" href="src/favicon.png">
   <title>Uma surpresa de Natal</title>
   <style>
     :root {
@@ -32,21 +33,15 @@
 
     body.modal-open { overflow: hidden; }
 
-    body::before,
-    body::after {
+    .snowfall-canvas {
       position: fixed;
-      z-index: -1;
-      color: rgba(255, 247, 232, .25);
-      content: "✳  ·  ✧  ·  ❄  ·  ✳  ·  ❄  ·  ✧  ·  ❄";
-      font-size: 1.5rem;
-      letter-spacing: 1.4rem;
+      z-index: 10;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      opacity: .2;
       pointer-events: none;
-      animation: snowfall 24s linear infinite;
-      white-space: nowrap;
     }
-
-    body::before { top: 12%; left: -10%; }
-    body::after { top: 68%; left: -30%; animation-delay: -12s; }
 
     .page {
       display: grid;
@@ -513,13 +508,33 @@
       font: .95rem/1.5 Arial, sans-serif;
     }
 
-    .gift-map {
-      width: 100%;
-      height: min(75vh, 900px);
-      min-height: 420px;
-      border: 1px solid rgba(245, 197, 66, .45);
-      border-radius: 12px;
-      background: white;
+    .map-viewer-controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: 14px 0 10px;
+    }
+
+    .map-viewer-controls button {
+      min-height: 40px;
+      padding: 9px 16px;
+      border: 1px solid rgba(245, 197, 66, .55);
+      color: var(--cream);
+      background: rgba(5, 58, 31, .75);
+      font-size: .85rem;
+    }
+
+    .map-viewer-controls button:disabled {
+      cursor: not-allowed;
+      opacity: .5;
+    }
+
+    .map-zoom-level {
+      min-width: 48px;
+      color: var(--cream);
+      font: .9rem Arial, sans-serif;
     }
 
     .map-download {
@@ -527,6 +542,72 @@
       margin-top: 10px;
       color: var(--gold);
       font: .9rem Arial, sans-serif;
+    }
+
+    .map-section-actions {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 12px;
+      margin-top: 14px;
+    }
+
+    .map-section-actions .map-download { margin-top: 0; }
+
+    .map-modal-backdrop {
+      display: none;
+      position: fixed;
+      z-index: 40;
+      inset: 0;
+      overflow-y: auto;
+      place-items: center;
+      padding: 18px;
+      background: rgba(3, 18, 10, .9);
+      backdrop-filter: blur(8px);
+    }
+
+    .map-modal-backdrop.is-visible { display: grid; }
+
+    .map-modal {
+      position: relative;
+      display: flex;
+      width: min(100%, 1100px);
+      height: min(94vh, 1050px);
+      height: min(94dvh, 1050px);
+      flex-direction: column;
+      gap: 12px;
+      padding: 58px 18px 18px;
+      border: 2px solid var(--gold);
+      border-radius: 22px;
+      background: #07532f;
+      box-shadow: 0 28px 100px rgba(0, 0, 0, .6);
+      text-align: center;
+    }
+
+    .map-modal h2 {
+      margin: 0;
+      color: var(--gold);
+      font-size: 1.35rem;
+    }
+
+    .map-modal .map-viewer-controls { margin: 0; }
+
+    .map-image-viewport {
+      min-height: 0;
+      flex: 1;
+      overflow: auto;
+      border: 1px solid rgba(245, 197, 66, .45);
+      border-radius: 12px;
+      background: white;
+      touch-action: pan-x pan-y;
+    }
+
+    .map-modal-image {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin: 0;
     }
 
     .clue-section {
@@ -550,19 +631,110 @@
       text-align: center;
     }
 
+    .clue-carousel {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: min(100%, 340px);
+      margin: 18px auto 0;
+    }
+
+    .clue-navigation-controls {
+      display: flex;
+      justify-content: space-between;
+    }
+
+    .clue-card-stage {
+      width: 100%;
+      perspective: 1000px;
+      touch-action: pan-y;
+    }
+
     .gift-clues {
-      display: grid;
-      gap: 12px;
-      margin: 18px 0 0;
-      padding-left: 2rem;
+      position: relative;
+      width: 100%;
+      aspect-ratio: .716;
+      margin: 0;
+      padding: 0;
+      list-style: none;
     }
 
     .gift-clues li {
-      padding: 12px 14px;
-      border: 1px solid rgba(245, 197, 66, .35);
-      border-radius: 12px;
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      padding: 58px clamp(18px, 5vw, 36px) 30px;
+      border: 3px solid transparent;
+      border-radius: 20px;
       color: var(--cream);
-      font: .95rem/1.55 Arial, sans-serif;
+      background:
+        linear-gradient(145deg, #147a45, #052918 65%, #0b6037) padding-box,
+        linear-gradient(135deg, #fff, #f5c542 30%, #52d5ef 55%, #b86cf0 78%, #fff) border-box;
+      box-shadow: 0 20px 42px rgba(0, 0, 0, .35), inset 0 0 0 5px rgba(255, 255, 255, .08);
+      font: 700 clamp(.92rem, 2.4vw, 1.08rem)/1.6 Arial, sans-serif;
+      text-align: center;
+      text-shadow: 0 2px 6px rgba(0, 0, 0, .45);
+      transform: perspective(900px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
+      transition: transform .18s ease, box-shadow .18s ease;
+      isolation: isolate;
+    }
+
+    .gift-clues li[hidden] { display: none !important; }
+    .gift-clues li.is-current { display: flex; animation: clue-card-appear .3s ease both; }
+
+    .gift-clues li::before {
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      border-radius: inherit;
+      background:
+        radial-gradient(ellipse at var(--foil-x, 50%) var(--foil-y, 12%), rgba(255, 255, 255, .55), transparent 48%),
+        repeating-linear-gradient(130deg, rgba(255, 255, 255, .06) 0 2px, transparent 2px 8px);
+      content: "";
+      opacity: .5;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      animation: clue-foil-pulse 4s ease-in-out infinite;
+    }
+
+    .gift-clues li::after {
+      position: absolute;
+      top: 20px;
+      left: 22px;
+      width: 26px;
+      height: 3px;
+      border-radius: 999px;
+      background: var(--gold);
+      box-shadow: 0 0 12px rgba(245, 197, 66, .65);
+      content: "";
+    }
+
+    .clue-navigation {
+      display: grid;
+      width: 44px;
+      min-height: 44px;
+      padding: 0;
+      place-items: center;
+      border: 1px solid rgba(245, 197, 66, .55);
+      color: var(--cream);
+      background: rgba(5, 58, 31, .75);
+      font-size: 1.5rem;
+      line-height: 1;
+    }
+
+    .clue-navigation:disabled {
+      cursor: not-allowed;
+      opacity: .45;
+    }
+
+    .clue-card-counter {
+      margin: 10px 0 0;
+      color: var(--gold);
+      font: .85rem Arial, sans-serif;
+      text-align: center;
     }
 
     .mural-viewer-backdrop {
@@ -617,17 +789,33 @@
       to { opacity: 1; transform: scale(1) rotate(0); }
     }
 
-    @keyframes snowfall {
-      from { transform: translateY(-20vh); }
-      to { transform: translateY(120vh); }
+    @keyframes clue-card-appear {
+      from { opacity: 0; }
+      to { opacity: 1; }
+    }
+
+    @keyframes clue-foil-pulse {
+      0%, 100% { opacity: .25; }
+      50% { opacity: .65; }
     }
 
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important; }
       .confetti-canvas { display: none; }
+      .snowfall-canvas { display: none; }
+      .gift-clues li { transition: none; }
     }
 
     @media (max-width: 600px) {
+      .clue-navigation { width: 42px; min-height: 42px; }
+      .gift-clues li { padding: 54px 16px 26px; }
+      .map-viewer-controls { gap: 6px; }
+      .map-viewer-controls button { padding: 9px 12px; font-size: .78rem; }
+      .map-zoom-level { min-width: 46px; font-size: .8rem; }
+      .map-modal-backdrop { align-items: stretch; padding: 8px; }
+      .map-modal { width: 100%; height: 100%; max-height: 100%; padding: 56px 10px 12px; border-radius: 16px; }
+      .map-modal h2 { font-size: 1.2rem; }
+
       .surprise-backdrop { align-items: stretch; padding: 0; }
 
       .surprise {
@@ -679,6 +867,7 @@
   </style>
 </head>
 <body>
+  <canvas class="snowfall-canvas" id="snowfall" aria-hidden="true"></canvas>
   <main class="page">
     <section class="card" aria-labelledby="page-title">
       <p class="eyebrow">Uma mensagem especial</p>
@@ -748,26 +937,37 @@
       <section class="clue-section" aria-labelledby="clue-title">
         <h2 id="clue-title">Dicas dos presentes</h2>
         <p class="clue-progress" id="clue-progress" role="status" aria-live="polite">A primeira dica está liberada. Leia um QR Code para receber a próxima.</p>
-        <ol class="gift-clues" id="gift-clues">
-          <li>Enfrento ondas sem sair do lugar e estou sempre pronta para uma aventura no mar. Procure por perto de quem desafia as ondas para encontrar sua próxima surpresa.</li>
-          <li hidden>Entre objetos esquecidos e coisas sem muito valor, existe um pequeno tesouro à espera de seu descobridor. Procure onde as tralhas descansam, em um quarto onde o frio artificial não tem vez.</li>
-          <li hidden>Sou uma passagem que se abre e se fecha, mas hoje guardo algo que não deve passar despercebido. Em um quarto longe do térreo, procure aquilo que fica escondido atrás de mim.</li>
-          <li hidden>Onde os meninos descansam, há um móvel que guarda mais do que aparenta. Não procure dentro dele, mas observe com atenção quem está ao seu lado.</li>
-          <li hidden>As lembranças de uma cidade litorânea estão reunidas em um só lugar. Entre enfeites e recordações, olhe para baixo: talvez a surpresa esteja mais perto do chão do que você imagina.</li>
-          <li hidden>Quando o sol tenta entrar, sou eu quem controla sua passagem. No andar de cima, perto do lugar onde todos se reúnem, escondo algo atrás do meu movimento.</li>
-          <li hidden>Entre as participantes de um comitê que leva o nome de uma cidade, uma delas tem algo especial escondido. Descubra quem é e procure onde as portas encontram seus limites.</li>
-          <li hidden>Alguns carros descansam em seu lugar de costume, mas nem tudo por ali serve para estacionar. Perto deles, existe uma mesa cheia de coisas diversas. O segredo está embaixo dela.</li>
-          <li hidden>Sou o centro das atenções quando todos se reúnem para assistir a algo. Não preciso de controle remoto para revelar o que está escondido ao meu lado.</li>
-          <li hidden>Há um caminho onde a limpeza é prioridade, mas hoje a missão não é limpar. Siga na direção de onde o lazer e a água se encontram. O próximo presente está esperando nessa região.</li>
-        </ol>
+        <div class="clue-carousel" id="clue-carousel" aria-label="Navegação das dicas">
+          <div class="clue-navigation-controls">
+            <button class="clue-navigation" id="clue-previous" type="button" aria-label="Dica anterior" aria-controls="gift-clues" disabled>‹</button>
+            <button class="clue-navigation" id="clue-next" type="button" aria-label="Próxima dica" aria-controls="gift-clues" disabled>›</button>
+          </div>
+          <div class="clue-card-stage" id="clue-card-stage">
+            <ol class="gift-clues" id="gift-clues">
+              <li>Enfrento ondas sem sair do lugar e estou sempre pronta para uma aventura no mar. Procure por perto de quem desafia as ondas para encontrar sua próxima surpresa.</li>
+              <li hidden>Entre objetos esquecidos e coisas sem muito valor, existe um pequeno tesouro à espera de seu descobridor. Procure onde as tralhas descansam, em um quarto destinado aos recem casados, onde o frio artificial não tem vez.</li>
+              <li hidden>Nesse mesmo quarto, sou uma passagem que se abre e se fecha, mas hoje guardo algo que não deve passar despercebido. Procure aquilo que fica escondido atrás de mim.</li>
+              <li hidden>Onde a intenção era que os meninos cozinhassem vivos, há um móvel que guarda mais do que aparenta. Não procure dentro dele, mas observe com atenção quem está ao seu lado.</li>
+              <li hidden>As lembranças de uma cidade litorânea estão reunidas em um só lugar, com quadros e "Letreiros". Entre enfeites e recordações, olhe para baixo: talvez a surpresa esteja mais perto do chão do que você imagina.</li>
+              <li hidden>Quando o sol tenta entrar, sou eu quem controla sua passagem. No andar de cima, perto do lugar onde todos se reúnem, escondo algo atrás do meu movimento.</li>
+              <li hidden>Entre as participantes de um comitê que leva o nome de uma cidade, uma delas tem algo especial escondido. Descubra quem é e procure onde as portas encontram seus limites.</li>
+              <li hidden>Alguns carros descansam em seu lugar de costume, mas nem tudo por ali serve para estacionar. Perto deles, existe uma mesa cheia de coisas diversas. O segredo está por ali.</li>
+              <li hidden>Sou o centro das atenções quando todos se reúnem para assistir a algo. Não preciso de controle remoto para revelar o que está escondido ao meu lado.</li>
+              <li hidden>Há um caminho onde a limpeza é prioridade, mas hoje a missão não é limpar. Siga na direção de onde o lazer e a água se encontram. O próximo presente está esperando nessa região.</li>
+            </ol>
+          </div>
+        </div>
+        <p class="clue-card-counter" id="clue-card-counter" role="status" aria-live="polite">Dica 1 de 1</p>
       </section>
 
       <section class="map-section" aria-labelledby="map-title">
         <h2 id="map-title">Mapa dos presentes</h2>
         <p class="map-timer" id="map-timer" role="status" aria-live="polite">O mapa será liberado 30 minutos após a primeira leitura de QR code.</p>
         <div id="gift-map-container" hidden>
-          <iframe class="gift-map" src="src/mapa-presentes.pdf" title="Mapa com a localização de todos os presentes"></iframe>
-          <a class="map-download" href="src/mapa-presentes.pdf" target="_blank" rel="noopener">Abrir ou baixar o mapa</a>
+          <div class="map-section-actions">
+            <button id="open-map" type="button">Abrir mapa</button>
+            <a class="map-download" href="src/mapa-presentes.pdf" target="_blank" rel="noopener">Baixar mapa em PDF</a>
+          </div>
         </div>
       </section>
     </section>
@@ -801,6 +1001,21 @@
       <p class="mural-viewer-caption" id="mural-viewer-caption"></p>
     </section>
   </div>
+  <div class="map-modal-backdrop" id="map-modal-backdrop" aria-hidden="true">
+    <section class="map-modal" id="map-modal" role="dialog" aria-modal="true" aria-labelledby="map-modal-title" tabindex="-1">
+      <button class="modal-close" id="map-modal-close" type="button" aria-label="Fechar mapa">×</button>
+      <h2 id="map-modal-title">Mapa dos presentes</h2>
+      <div class="map-viewer-controls" role="group" aria-label="Controles de zoom do mapa">
+        <button id="map-zoom-out" type="button" aria-label="Diminuir zoom">−</button>
+        <span class="map-zoom-level" id="map-zoom-level" role="status" aria-live="polite">100%</span>
+        <button id="map-zoom-reset" type="button">Escala normal</button>
+        <button id="map-zoom-in" type="button" aria-label="Aumentar zoom">+</button>
+      </div>
+      <div class="map-image-viewport" id="map-image-viewport">
+        <img class="map-modal-image" id="map-modal-image" src="src/mapa-presentes.jpg" alt="Planta da casa com a localização dos presentes">
+      </div>
+    </section>
+  </div>
   <audio id="background-music" preload="auto" loop src="src/Michael_Bubl_-_Its_Beginning_to_Look_a_Lot_Like_Christmas_Official_Music_Video.mp3"></audio>
   <audio id="surprise-sound" preload="auto" src="src/christmas-surprise.mp3"></audio>
 
@@ -825,6 +1040,9 @@
     const backgroundMusic = document.querySelector("#background-music");
     const musicToggle = document.querySelector("#music-toggle");
     const surpriseSound = document.querySelector("#surprise-sound");
+    const snowfallCanvas = document.querySelector("#snowfall");
+    const snowfallContext = snowfallCanvas.getContext("2d");
+    const reducedMotionQuery = window.matchMedia("(prefers-reduced-motion: reduce)");
     backgroundMusic.volume = 0.12;
     const qrCanvas = document.createElement("canvas");
     const qrContext = qrCanvas.getContext("2d", { willReadFrequently: true });
@@ -839,15 +1057,30 @@
     const imageMuralEmpty = document.querySelector("#image-mural-empty");
     const giftClues = Array.from(document.querySelectorAll("#gift-clues li"));
     const clueProgress = document.querySelector("#clue-progress");
+    const clueCarousel = document.querySelector("#clue-carousel");
+    const clueCardStage = document.querySelector("#clue-card-stage");
+    const previousClueButton = document.querySelector("#clue-previous");
+    const nextClueButton = document.querySelector("#clue-next");
+    const clueCardCounter = document.querySelector("#clue-card-counter");
     const mapTimer = document.querySelector("#map-timer");
     const giftMapContainer = document.querySelector("#gift-map-container");
+    const openMapButton = document.querySelector("#open-map");
+    const mapModalBackdrop = document.querySelector("#map-modal-backdrop");
+    const mapModal = document.querySelector("#map-modal");
+    const mapModalImage = document.querySelector("#map-modal-image");
+    const mapImageViewport = document.querySelector("#map-image-viewport");
+    const mapModalCloseButton = document.querySelector("#map-modal-close");
+    const mapZoomOutButton = document.querySelector("#map-zoom-out");
+    const mapZoomResetButton = document.querySelector("#map-zoom-reset");
+    const mapZoomInButton = document.querySelector("#map-zoom-in");
+    const mapZoomLevel = document.querySelector("#map-zoom-level");
     const muralViewerBackdrop = document.querySelector("#mural-viewer-backdrop");
     const muralViewerImage = document.querySelector("#mural-viewer-image");
     const muralViewerCaption = document.querySelector("#mural-viewer-caption");
     const muralViewerCloseButton = document.querySelector("#mural-viewer-close");
     const progressCacheKey = "natal-scanned-images";
     const mapFirstScanKey = "natal-map-first-scan";
-    const mapDelayMilliseconds = 45 * 60 * 1000;
+    const mapDelayMilliseconds = 30 * 60 * 1000;
     // Keep this list aligned with src/imagens.json for file:// pages, where fetch is blocked.
     const localImagePaths = [
       "renata_01.jpg",
@@ -879,9 +1112,117 @@
     let confettiFrame;
     let previousFocus;
     let previousMuralFocus;
+    let previousMapFocus;
     let resumeBackgroundMusicAfterModal = false;
     let progressRestored = false;
     let mapTimerInterval;
+    let mapZoomScale = 1;
+    let snowfallFrame;
+    let snowfallLastFrame = 0;
+    let snowfallWidth = window.innerWidth;
+    let snowfallHeight = window.innerHeight;
+    let activeClueIndex = 0;
+    let unlockedClueCount = 0;
+    let clueTouchStartX;
+    const snowflakes = Array.from({ length: 100 }, () => ({
+      x: Math.random() * snowfallWidth,
+      y: Math.random() * snowfallHeight,
+      radius: 1 + Math.random() * 3,
+      speed: .5 + Math.random() * 1.5,
+      wind: -.5 + Math.random() * 1.5
+    }));
+
+    function resizeSnowfallCanvas() {
+      if (!snowfallContext) return;
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      snowfallWidth = window.innerWidth;
+      snowfallHeight = window.innerHeight;
+      snowfallCanvas.width = Math.round(snowfallWidth * ratio);
+      snowfallCanvas.height = Math.round(snowfallHeight * ratio);
+      snowfallContext.setTransform(ratio, 0, 0, ratio, 0, 0);
+      snowflakes.forEach((flake) => {
+        flake.x = Math.min(flake.x, snowfallWidth);
+        flake.y = Math.min(flake.y, snowfallHeight);
+      });
+    }
+
+    function drawSnowfall(timestamp) {
+      if (!snowfallContext || document.hidden || reducedMotionQuery.matches) return;
+      const frameScale = snowfallLastFrame
+        ? Math.min((timestamp - snowfallLastFrame) / (1000 / 60), 2)
+        : 1;
+      snowfallLastFrame = timestamp;
+      snowfallContext.clearRect(0, 0, snowfallWidth, snowfallHeight);
+      snowflakes.forEach((flake) => {
+        flake.x += flake.wind * frameScale;
+        flake.y += flake.speed * frameScale;
+        if (flake.y > snowfallHeight + flake.radius) {
+          flake.y = -flake.radius;
+          flake.x = Math.random() * snowfallWidth;
+        }
+        if (flake.x > snowfallWidth + flake.radius) flake.x = -flake.radius;
+        if (flake.x < -flake.radius) flake.x = snowfallWidth + flake.radius;
+        snowfallContext.beginPath();
+        snowfallContext.arc(flake.x, flake.y, flake.radius, 0, Math.PI * 2);
+        snowfallContext.fillStyle = "#fff";
+        snowfallContext.fill();
+      });
+      snowfallFrame = window.requestAnimationFrame(drawSnowfall);
+    }
+
+    function startSnowfall() {
+      if (!snowfallContext || reducedMotionQuery.matches || document.hidden || snowfallFrame) return;
+      snowfallFrame = window.requestAnimationFrame(drawSnowfall);
+    }
+
+    function stopSnowfall() {
+      if (snowfallFrame) window.cancelAnimationFrame(snowfallFrame);
+      snowfallFrame = undefined;
+      snowfallLastFrame = 0;
+      if (snowfallContext) snowfallContext.clearRect(0, 0, snowfallWidth, snowfallHeight);
+    }
+
+    resizeSnowfallCanvas();
+    startSnowfall();
+    window.addEventListener("resize", resizeSnowfallCanvas);
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stopSnowfall();
+      else startSnowfall();
+    });
+    reducedMotionQuery.addEventListener("change", (event) => {
+      if (event.matches) stopSnowfall();
+      else startSnowfall();
+    });
+
+    function setMapZoom(scale) {
+      mapZoomScale = Math.min(2, Math.max(.5, scale));
+      mapZoomLevel.textContent = Math.round(mapZoomScale * 100) + "%";
+      mapZoomOutButton.disabled = mapZoomScale === .5;
+      mapZoomInButton.disabled = mapZoomScale === 2;
+      mapModalImage.style.width = mapZoomScale * 100 + "%";
+      mapImageViewport.scrollLeft = (mapImageViewport.scrollWidth - mapImageViewport.clientWidth) / 2;
+      mapImageViewport.scrollTop = (mapImageViewport.scrollHeight - mapImageViewport.clientHeight) / 2;
+    }
+
+    mapZoomOutButton.addEventListener("click", () => setMapZoom(mapZoomScale - .25));
+    mapZoomResetButton.addEventListener("click", () => setMapZoom(1));
+    mapZoomInButton.addEventListener("click", () => setMapZoom(mapZoomScale + .25));
+
+    function openMapModal() {
+      previousMapFocus = document.activeElement;
+      setMapZoom(1);
+      mapModalBackdrop.classList.add("is-visible");
+      mapModalBackdrop.setAttribute("aria-hidden", "false");
+      document.body.classList.add("modal-open");
+      mapModalCloseButton.focus();
+    }
+
+    function closeMapModal() {
+      mapModalBackdrop.classList.remove("is-visible");
+      mapModalBackdrop.setAttribute("aria-hidden", "true");
+      document.body.classList.remove("modal-open");
+      if (previousMapFocus && document.contains(previousMapFocus)) previousMapFocus.focus();
+    }
 
     function updateMapAvailability() {
       let firstScanAt;
@@ -893,7 +1234,7 @@
       }
 
       if (!firstScanAt) {
-        mapTimer.textContent = "O mapa será liberado 45 minutos após a primeira leitura de QR code.";
+        mapTimer.textContent = "O mapa será liberado 30 minutos após a primeira leitura de QR code.";
         return;
       }
       if (!Number.isFinite(firstScanAt) || firstScanAt < 0) {
@@ -1002,9 +1343,8 @@
 
     function updateClueProgress() {
       const count = Math.min(scannedImageCodes.size + 1, giftClues.length);
-      giftClues.forEach((clue, index) => {
-        clue.hidden = index >= count;
-      });
+      if (count > unlockedClueCount) activeClueIndex = count - 1;
+      unlockedClueCount = count;
       if (count === 1) {
         clueProgress.textContent = "A primeira dica está liberada. Leia um QR Code para receber a próxima.";
       } else if (count === giftClues.length) {
@@ -1012,7 +1352,72 @@
       } else {
         clueProgress.textContent = count + " de " + giftClues.length + " dicas reveladas.";
       }
+      renderClueCards();
     }
+
+    function renderClueCards() {
+      activeClueIndex = Math.min(activeClueIndex, unlockedClueCount - 1);
+      giftClues.forEach((clue, index) => {
+        const isUnlocked = index < unlockedClueCount;
+        clue.hidden = !isUnlocked;
+        clue.classList.toggle("is-current", isUnlocked && index === activeClueIndex);
+      });
+      previousClueButton.disabled = activeClueIndex === 0;
+      nextClueButton.disabled = activeClueIndex >= unlockedClueCount - 1;
+      clueCardCounter.textContent = "Dica " + (activeClueIndex + 1) + " de " + unlockedClueCount;
+    }
+
+    function navigateClue(direction) {
+      activeClueIndex = Math.max(0, Math.min(unlockedClueCount - 1, activeClueIndex + direction));
+      renderClueCards();
+      resetClueCardTilt();
+    }
+
+    function resetClueCardTilt() {
+      const activeCard = giftClues[activeClueIndex];
+      if (!activeCard) return;
+      activeCard.style.removeProperty("--tilt-x");
+      activeCard.style.removeProperty("--tilt-y");
+      activeCard.style.removeProperty("--foil-x");
+      activeCard.style.removeProperty("--foil-y");
+    }
+
+    function tiltClueCard(event) {
+      if (event.pointerType === "touch" || reducedMotionQuery.matches) return;
+      const activeCard = giftClues[activeClueIndex];
+      if (!activeCard) return;
+      const bounds = activeCard.getBoundingClientRect();
+      const x = Math.max(0, Math.min(1, (event.clientX - bounds.left) / bounds.width));
+      const y = Math.max(0, Math.min(1, (event.clientY - bounds.top) / bounds.height));
+      activeCard.style.setProperty("--tilt-x", ((.5 - y) * 14).toFixed(2) + "deg");
+      activeCard.style.setProperty("--tilt-y", ((x - .5) * 14).toFixed(2) + "deg");
+      activeCard.style.setProperty("--foil-x", (x * 100).toFixed(1) + "%");
+      activeCard.style.setProperty("--foil-y", (y * 100).toFixed(1) + "%");
+    }
+
+    previousClueButton.addEventListener("click", () => navigateClue(-1));
+    nextClueButton.addEventListener("click", () => navigateClue(1));
+    clueCarousel.addEventListener("keydown", (event) => {
+      if (event.key === "ArrowLeft") {
+        event.preventDefault();
+        navigateClue(-1);
+      } else if (event.key === "ArrowRight") {
+        event.preventDefault();
+        navigateClue(1);
+      }
+    });
+    clueCardStage.addEventListener("pointermove", tiltClueCard);
+    clueCardStage.addEventListener("pointerleave", resetClueCardTilt);
+    clueCardStage.addEventListener("pointerdown", (event) => {
+      if (event.pointerType === "touch") clueTouchStartX = event.clientX;
+    });
+    clueCardStage.addEventListener("pointerup", (event) => {
+      if (event.pointerType !== "touch" || clueTouchStartX === undefined) return;
+      const swipeDistance = event.clientX - clueTouchStartX;
+      clueTouchStartX = undefined;
+      if (Math.abs(swipeDistance) > 45) navigateClue(swipeDistance < 0 ? 1 : -1);
+    });
+    clueCardStage.addEventListener("pointercancel", () => { clueTouchStartX = undefined; });
 
     function renderRecipientProgress() {
       recipientImageCodes = new Map();
@@ -1583,6 +1988,11 @@
     muralViewerBackdrop.addEventListener("click", (event) => {
       if (event.target === muralViewerBackdrop) closeMuralViewer();
     });
+    openMapButton.addEventListener("click", openMapModal);
+    mapModalCloseButton.addEventListener("click", closeMapModal);
+    mapModalBackdrop.addEventListener("click", (event) => {
+      if (event.target === mapModalBackdrop) closeMapModal();
+    });
     document.addEventListener("keydown", (event) => {
       if (muralViewerBackdrop.classList.contains("is-visible")) {
         if (event.key === "Escape") {
@@ -1591,6 +2001,24 @@
         } else if (event.key === "Tab") {
           event.preventDefault();
           muralViewerCloseButton.focus();
+        }
+        return;
+      }
+      if (mapModalBackdrop.classList.contains("is-visible")) {
+        if (event.key === "Escape") {
+          event.preventDefault();
+          closeMapModal();
+        } else if (event.key === "Tab") {
+          const focusable = Array.from(mapModal.querySelectorAll("button:not(:disabled)"));
+          const first = focusable[0];
+          const last = focusable[focusable.length - 1];
+          if (event.shiftKey && document.activeElement === first) {
+            event.preventDefault();
+            last.focus();
+          } else if (!event.shiftKey && document.activeElement === last) {
+            event.preventDefault();
+            first.focus();
+          }
         }
         return;
       }
